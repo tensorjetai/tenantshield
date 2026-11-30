@@ -47,7 +47,7 @@ The local admin connection lets TenantShield load deterministic fixtures. Every 
 
 - `tenantshield init`: discover `supabase/config.toml` and write starter YAML.
 - `tenantshield doctor`: check Node, Supabase CLI, Docker, project/config, and database reachability.
-- `tenantshield scan` (alias `audit`): run non-mutating table, foreign-table, view, function, storage, performance, grant, and policy rules across configured schemas.
+- `tenantshield scan` (alias `audit`): run non-mutating table, foreign-table, view, materialized-view, function, storage, performance, grant, and policy rules across configured schemas.
 - `tenantshield test`: load deterministic fixtures, run static checks, then isolated dynamic controls.
 - `tenantshield test --auto-seed`: synthesize deterministic fixture rows in a rollback-only transaction.
 - `tenantshield report`: convert saved JSON to terminal, HTML, JSON, SARIF, or Markdown; `--baseline` adds a fingerprint-based new/resolved diff.
@@ -62,7 +62,7 @@ The local admin connection lets TenantShield load deterministic fixtures. Every 
 
 Progress feedback always goes to stderr so stdout stays parseable: `scan` reports before and after catalog capture, and `test` prints a `k/N resources tested` line as each resource's dynamic cases complete.
 
-Exit codes: `0` complete and clean at threshold; `1` complete scan with a finding at threshold; `2` invalid configuration/dependency/safety target; `3` database/fixture failure or incomplete dynamic suite; `4` internal error.
+Exit codes: `0` complete and clean at threshold; `1` finding meeting `--fail-on` threshold; `2` invalid configuration/dependency/safety target; `3` database/fixture failure or incomplete dynamic suite without threshold findings; `4` internal error.
 
 ## Documentation
 
@@ -72,6 +72,17 @@ Exit codes: `0` complete and clean at threshold; `1` complete scan with a findin
 - [Safety model](docs/safety.md)
 - [Limitations](docs/limitations.md)
 - [GitHub Actions example](examples/github-actions/tenantshield.yml)
+
+## Releasing (Maintainers)
+
+```bash
+pnpm version:bump <semver>
+git commit -am "chore: bump packages to v<semver>"
+git tag v<semver>
+git push origin main v<semver>
+```
+
+Pushing `v*` triggers `.github/workflows/publish-npm.yml` to run all checks, pack both tarballs, and publish `tenantshield` and `tenantshield-mcp` to npm via OIDC Trusted Publishing.
 
 ## License
 
