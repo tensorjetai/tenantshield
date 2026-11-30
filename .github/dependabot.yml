@@ -4,9 +4,25 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: wednesday
     open-pull-requests-limit: 5
+    groups:
+      npm-routine:
+        patterns:
+          - "*"
+        update-types:
+          - patch
+          - minor
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: wednesday
     open-pull-requests-limit: 5
+    groups:
+      actions-routine:
+        patterns:
+          - "*"
+        update-types:
+          - patch
+          - minor
