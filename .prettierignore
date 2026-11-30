@@ -1,0 +1,11 @@
+# Machine-generated: Prettier must not reformat or gate lockfile churn.
+pnpm-lock.yaml
+
+# Build and test output.
+dist/
+coverage/
+artifacts/
+node_modules/
+
+# Local tool state.
+.serena/
