@@ -9,3 +9,6 @@ node_modules/
 
 # Local tool state.
 .serena/
+
+# Dependabot rewrites its own config with double quotes, which conflicts with singleQuote.
+.github/dependabot.yml
