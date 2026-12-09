@@ -190,7 +190,7 @@ Once configured, your AI coding agent can autonomously verify security boundarie
 ## Safety Model & Non-Production Policy
 
 - **Local Targets Only**: `tenantshield-mcp` connects only to local database targets (`127.0.0.1` / `localhost`). Remote hosts are refused.
-- **Production Name Guard**: Connection strings containing production markers (`prod`, `live`, `primary`, etc.) fail closed immediately.
+- **Production Name Guard**: when `productionMarkers` is configured, connection strings matching a marker are refused for dynamic (`test`) cases; read-only `scan` catalog analysis is not gated. The marker list is opt-in — starter configs ship it empty, and `examples/secure` demonstrates a configured guard.
 - **Zero Raw Data Exposure**: All connection strings, JWT tokens, and sensitive tenant column values are sanitized and redacted before being delivered via JSON-RPC.
 - **Rollback Discipline**: Fixtures and dynamic attacks run within savepoint rollbacks; test rows are never permanently committed. Note that sequence values advance and external HTTP triggers are not undone by transaction rollbacks. Always use disposable or ephemeral local databases.
 

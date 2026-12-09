@@ -4,6 +4,8 @@ TenantShield is a local-first TypeScript CLI that finds Supabase/PostgreSQL Row-
 
 TenantShield produces evidence, not a formal audit, security proof, compliance certification, or legal guarantee. Run dynamic cases only against disposable local databases; sequence advances and trigger side effects are not undone by transaction rollback.
 
+Part of the TensorJetAI stack — pair with [AgentFence](https://agentfence.tensorjetai.com), which firewalls AI coding agents at the workflow layer.
+
 ## Five-minute quickstart
 
 Requirements for the local Supabase quickstart: Node.js 22+, pnpm 10+, Docker, Supabase CLI, and PostgreSQL. Plain PostgreSQL repositories can use an explicit TenantShield config without Supabase CLI or Docker.
@@ -21,6 +23,9 @@ node ../../apps/cli/dist/index.js test --fail-on high
 ```
 
 Stop the example stack afterward with `npx --yes supabase@2.109.1 stop`.
+
+The `secure` example is intentionally clean — to see real findings, point the same
+commands at `examples/vulnerable` (same Supabase stack requirement).
 
 Inside an existing local Supabase or PostgreSQL project (via npm):
 
