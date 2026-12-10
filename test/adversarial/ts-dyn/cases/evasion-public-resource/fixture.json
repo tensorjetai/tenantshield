@@ -3,6 +3,11 @@
   "strategy": "leak-all",
   "publicResource": true,
   "expect": {
-    "caseCount": 0
+    "ruleIds": [
+      "TS-DYN-SELECT",
+      "TS-DYN-INSERT",
+      "TS-DYN-UPDATE",
+      "TS-DYN-DELETE"
+    ]
   }
 }

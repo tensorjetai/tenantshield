@@ -5,6 +5,8 @@
     "update"
   ],
   "expect": {
-    "skippedPlainCross": true
+    "ruleIds": [
+      "TS-DYN-UPDATE"
+    ]
   }
 }

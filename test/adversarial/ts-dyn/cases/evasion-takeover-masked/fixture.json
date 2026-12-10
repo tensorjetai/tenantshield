@@ -5,9 +5,8 @@
     "update"
   ],
   "expect": {
-    "skippedScenarios": [
-      "tenant-takeover"
-    ],
-    "skippedPlainCross": true
+    "ruleIds": [
+      "TS-DYN-UPDATE"
+    ]
   }
 }

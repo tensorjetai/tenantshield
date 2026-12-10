@@ -5,6 +5,9 @@
     "select"
   ],
   "expect": {
+    "ruleIds": [
+      "TS-DYN-SUBQUERY"
+    ],
     "hasErrorCase": true
   }
 }

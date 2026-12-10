@@ -170,14 +170,16 @@ async function runDynamic(fixture: Fixture) {
 const cases = loadCases();
 
 describe('TS-DYN adversarial corpus', () => {
-  it('discovers a full corpus (>=4 control, >=6 evasion, >=2 precision)', () => {
+  it('discovers a full corpus (>=4 control, >=2 evasion, >=2 precision)', () => {
     const byKind = { control: 0, evasion: 0, precision: 0 };
     for (const c of cases) {
       expect(c.meta.family, `${c.name} family`).toBe('TS-DYN');
       byKind[c.meta.kind] += 1;
     }
     expect(byKind.control).toBeGreaterThanOrEqual(4);
-    expect(byKind.evasion).toBeGreaterThanOrEqual(6);
+    // Evasion floor tracks the remaining unfixed gaps (G3, G4 as of wave-2b);
+    // fixed gaps are promoted to controls per the promote-on-fix contract.
+    expect(byKind.evasion).toBeGreaterThanOrEqual(2);
     expect(byKind.precision).toBeGreaterThanOrEqual(2);
   });
 

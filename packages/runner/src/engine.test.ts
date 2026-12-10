@@ -467,7 +467,7 @@ describe('dynamic CRUD engine', () => {
     expect(result.warnings).toContainEqual(expect.stringMatching(/positive control.*SELECT/i));
   });
 
-  it('requires the cross-tenant identity to pass the same operation first', async () => {
+  it('runs the cross-tenant probe even when the foreign positive control fails', async () => {
     const bobDenied = new FakeRlsClient();
     const updateConfig: TenantShieldConfig = {
       ...config,
@@ -501,9 +501,13 @@ describe('dynamic CRUD engine', () => {
         operation: 'update',
         control: 'foreign',
         identity: 'bob',
-        status: 'skipped',
+        status: 'passed',
       }),
     );
+    expect(
+      result.cases.some((testCase) => testCase.status === 'skipped'),
+      'no probe may be silently skipped',
+    ).toBe(false);
   });
 
   it('tests INSERT-only resources without requiring SELECT-visible fixture rows', async () => {

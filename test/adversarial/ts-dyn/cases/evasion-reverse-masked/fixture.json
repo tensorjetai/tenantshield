@@ -5,8 +5,8 @@
     "update"
   ],
   "expect": {
-    "skippedScenarios": [
-      "reverse-cross"
+    "ruleIds": [
+      "TS-DYN-UPDATE"
     ]
   }
 }

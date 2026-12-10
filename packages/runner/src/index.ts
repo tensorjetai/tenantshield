@@ -372,6 +372,11 @@ const FORBIDDEN_FIXTURE_FUNCTIONS = new Set([
   'pg_read_file',
   'pg_read_binary_file',
   'pg_ls_dir',
+  'pg_stat_file',
+  'pg_terminate_backend',
+  'pg_cancel_backend',
+  'pg_reload_conf',
+  'set_config',
   'lo_import',
   'lo_export',
   'lo_create',
@@ -381,11 +386,29 @@ const FORBIDDEN_FIXTURE_FUNCTIONS = new Set([
   'lo_from_bytea',
 ]);
 
+// Fixture setup must be additive-only: these statement heads mutate or remove
+// pre-existing database state and are refused outright (G-FX-2).
+const FORBIDDEN_FIXTURE_STATEMENT_HEADS = new Set(['delete', 'truncate', 'drop', 'alter']);
+
+function isForbiddenFixtureStatement(tokens: readonly string[]): boolean {
+  const first = tokens[0];
+  if (first === undefined) return false;
+  if (FORBIDDEN_FIXTURE_STATEMENT_HEADS.has(first)) return true;
+  // ALTER SYSTEM / ALTER ROLE / ALTER USER and CREATE SUBSCRIPTION are covered
+  // by the blanket ALTER head denial, but CREATE SUBSCRIPTION needs its own
+  // pair check because CREATE is otherwise an allowed additive head.
+  return first === 'create' && tokens[1] === 'subscription';
+}
+
 function containsFixtureServerSideEffect(sql: string): boolean {
   return fixtureStatementTokens(sql).some((tokens) => {
     if (tokens[0] === 'copy' && tokens.includes('program')) return true;
     return tokens.some((token) => FORBIDDEN_FIXTURE_FUNCTIONS.has(token));
   });
+}
+
+function containsFixtureDestructiveStatement(sql: string): boolean {
+  return fixtureStatementTokens(sql).some(isForbiddenFixtureStatement);
 }
 
 export function validateFixtureSetupSql(setupSql: string): void {
@@ -396,7 +419,12 @@ export function validateFixtureSetupSql(setupSql: string): void {
   }
   if (containsFixtureServerSideEffect(setupSql)) {
     throw new FixtureSetupError(
-      'Fixture SQL must only perform deterministic data setup; side-effecting statements such as COPY TO PROGRAM, dblink, pg_notify, or large-object functions are refused',
+      'Fixture SQL must only perform deterministic data setup; side-effecting statements such as COPY TO PROGRAM, dblink, pg_notify, set_config, or large-object functions are refused',
+    );
+  }
+  if (containsFixtureDestructiveStatement(setupSql)) {
+    throw new FixtureSetupError(
+      'Fixture setup must be additive-only; destructive statements such as DELETE, TRUNCATE, DROP, ALTER, or CREATE SUBSCRIPTION are refused',
     );
   }
 }
@@ -546,7 +574,9 @@ export async function synthesizeFixturesInTransaction(
   snapshot: CatalogSnapshot,
   options: DynamicTestOptions = {},
 ): Promise<DynamicRunResult> {
-  const resources = Object.entries(config.resources).filter(([, resource]) => !resource.public);
+  // G2: public resources are dynamically tested like any other resource; a
+  // broken policy on a public resource is still a broken policy.
+  const resources = Object.entries(config.resources);
   if (!resources.length) return runDynamicTests(client, config, snapshot, options);
   const tableKey = (schema: string, name: string) => `${schema}\0${name}`;
   const tables = new Map(
@@ -994,7 +1024,9 @@ async function executeCase(
     if (error instanceof IdentityVerificationError || error instanceof DatabaseSafetyError) {
       throw error;
     }
-    if (scenario === 'dual-membership' && postgresErrorCode(error) === '21000') {
+    if (postgresErrorCode(error) === '21000') {
+      // A cardinality violation is a membership-policy signal on any probe,
+      // not only the dual-membership controls (GAP G5).
       return {
         resource: resourceName,
         operation,
@@ -1412,15 +1444,6 @@ export async function runDynamicTests(
         ];
         cases.push(...dualControls);
         for (const dualControl of dualControls) {
-          if (
-            dualControl.status === 'error' &&
-            dualControl.scenario === 'dual-membership-cardinality'
-          ) {
-            const issue = dynamicFinding(dualControl, schema, resourceName);
-            if (!findings.some((finding) => finding.fingerprint === issue.fingerprint)) {
-              findings.push(issue);
-            }
-          }
           if (dualControl.status !== 'passed')
             warnings.push(
               `Dual-membership positive control failed for ${schema}.${resourceName} ${operation.toUpperCase()}; suite is incomplete.`,
@@ -1428,30 +1451,18 @@ export async function runDynamicTests(
         }
       }
 
-      let cross: DynamicCaseResult;
-      if (foreignSame.status !== 'passed') {
-        warnings.push(
-          `Positive control failed for ${schema}.${resourceName} ${operation.toUpperCase()} as ${resource.foreignIdentity}; cross-tenant case skipped.`,
-        );
-        cross = {
-          resource: caseResource,
-          operation,
-          control: 'foreign',
-          identity: resource.foreignIdentity,
-          status: 'skipped',
-          observed: 'not-run',
-        };
-      } else {
-        cross = await executeCase(
-          client,
-          foreign,
-          resource.foreignIdentity,
-          caseResource,
-          operation,
-          'foreign',
-          crossAction,
-        );
-      }
+      // G1: the foreign probes always run. A failed positive control means the
+      // suite is inconclusive, not that the cross path is safe (an UPDATE policy
+      // may permit edits to owner-tenant rows while blocking foreign own rows).
+      const cross = await executeCase(
+        client,
+        foreign,
+        resource.foreignIdentity,
+        caseResource,
+        operation,
+        'foreign',
+        crossAction,
+      );
       cases.push(cross);
       if (cross.status === 'error') {
         warnings.push(
@@ -1462,29 +1473,16 @@ export async function runDynamicTests(
         findings.push(dynamicFinding(cross, schema, resourceName));
       }
 
-      let reverseCross: DynamicCaseResult;
-      if (ownerSame.status !== 'passed') {
-        reverseCross = {
-          resource: caseResource,
-          operation,
-          control: 'foreign',
-          identity: resource.ownerIdentity,
-          status: 'skipped',
-          observed: 'not-run',
-          scenario: 'reverse-cross',
-        };
-      } else {
-        reverseCross = await executeCase(
-          client,
-          owner,
-          resource.ownerIdentity,
-          caseResource,
-          operation,
-          'foreign',
-          reverseCrossAction,
-          'reverse-cross',
-        );
-      }
+      const reverseCross = await executeCase(
+        client,
+        owner,
+        resource.ownerIdentity,
+        caseResource,
+        operation,
+        'foreign',
+        reverseCrossAction,
+        'reverse-cross',
+      );
       cases.push(reverseCross);
       if (reverseCross.status === 'error') {
         warnings.push(
@@ -1496,142 +1494,103 @@ export async function runDynamicTests(
       }
 
       if (operation === 'update' && tenantReassignmentAction && reverseTenantAction) {
-        if (foreignSame.status !== 'passed') {
-          cases.push({
-            resource: caseResource,
-            operation,
-            control: 'foreign',
-            identity: resource.foreignIdentity,
-            status: 'skipped',
-            observed: 'not-run',
-            scenario: 'tenant-takeover',
-          });
-        } else {
-          const takeover = await executeCase(
-            client,
-            foreign,
-            resource.foreignIdentity,
-            caseResource,
-            operation,
-            'foreign',
-            tenantReassignmentAction,
-            'tenant-takeover',
+        const takeover = await executeCase(
+          client,
+          foreign,
+          resource.foreignIdentity,
+          caseResource,
+          operation,
+          'foreign',
+          tenantReassignmentAction,
+          'tenant-takeover',
+        );
+        cases.push(takeover);
+        if (takeover.status === 'error') {
+          warnings.push(
+            `Tenant-takeover case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
           );
-          cases.push(takeover);
-          if (takeover.status === 'error') {
-            warnings.push(
-              `Tenant-takeover case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
-            );
-          }
-          if (takeover.status === 'failed' && takeover.observed === 'allowed') {
-            findings.push(dynamicFinding(takeover, schema, resourceName));
-          }
+        }
+        if (takeover.status === 'failed' && takeover.observed === 'allowed') {
+          findings.push(dynamicFinding(takeover, schema, resourceName));
         }
 
-        if (foreignSame.status !== 'passed') {
-          cases.push({
-            resource: caseResource,
-            operation,
-            control: 'foreign',
-            identity: resource.foreignIdentity,
-            status: 'skipped',
-            observed: 'not-run',
-            scenario: 'reverse-tenant-reassignment',
-          });
-        } else {
-          const reverseReassignment = await executeCase(
-            client,
-            foreign,
-            resource.foreignIdentity,
-            caseResource,
-            operation,
-            'foreign',
-            reverseTenantAction,
-            'reverse-tenant-reassignment',
+        const reverseReassignment = await executeCase(
+          client,
+          foreign,
+          resource.foreignIdentity,
+          caseResource,
+          operation,
+          'foreign',
+          reverseTenantAction,
+          'reverse-tenant-reassignment',
+        );
+        cases.push(reverseReassignment);
+        if (reverseReassignment.status === 'error') {
+          warnings.push(
+            `Reverse tenant-reassignment case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
           );
-          cases.push(reverseReassignment);
-          if (reverseReassignment.status === 'error') {
-            warnings.push(
-              `Reverse tenant-reassignment case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
-            );
-          }
-          if (
-            reverseReassignment.status === 'failed' &&
-            reverseReassignment.observed === 'allowed'
-          ) {
-            findings.push(dynamicFinding(reverseReassignment, schema, resourceName));
-          }
+        }
+        if (
+          reverseReassignment.status === 'failed' &&
+          reverseReassignment.observed === 'allowed'
+        ) {
+          findings.push(dynamicFinding(reverseReassignment, schema, resourceName));
         }
 
-        if (ownerSame.status !== 'passed') {
-          cases.push({
-            resource: caseResource,
-            operation,
-            control: 'foreign',
-            identity: resource.ownerIdentity,
-            status: 'skipped',
-            observed: 'not-run',
-            scenario: 'reverse-tenant-takeover',
-          });
-        } else {
-          const reverseTakeover = await executeCase(
-            client,
-            owner,
-            resource.ownerIdentity,
-            caseResource,
-            operation,
-            'foreign',
-            reverseTenantAction,
-            'reverse-tenant-takeover',
+        const reverseTakeover = await executeCase(
+          client,
+          owner,
+          resource.ownerIdentity,
+          caseResource,
+          operation,
+          'foreign',
+          reverseTenantAction,
+          'reverse-tenant-takeover',
+        );
+        cases.push(reverseTakeover);
+        if (reverseTakeover.status === 'error') {
+          warnings.push(
+            `Reverse tenant-takeover case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
           );
-          cases.push(reverseTakeover);
-          if (reverseTakeover.status === 'error') {
-            warnings.push(
-              `Reverse tenant-takeover case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
-            );
-          }
-          if (reverseTakeover.status === 'failed' && reverseTakeover.observed === 'allowed') {
-            findings.push(dynamicFinding(reverseTakeover, schema, resourceName));
-          }
+        }
+        if (reverseTakeover.status === 'failed' && reverseTakeover.observed === 'allowed') {
+          findings.push(dynamicFinding(reverseTakeover, schema, resourceName));
         }
 
-        if (ownerSame.status !== 'passed') {
-          cases.push({
-            resource: caseResource,
-            operation,
-            control: 'foreign',
-            identity: resource.ownerIdentity,
-            status: 'skipped',
-            observed: 'not-run',
-            scenario: 'tenant-reassignment',
-          });
-        } else {
-          const reassignment = await executeCase(
-            client,
-            owner,
-            resource.ownerIdentity,
-            caseResource,
-            operation,
-            'foreign',
-            tenantReassignmentAction,
-            'tenant-reassignment',
+        const reassignment = await executeCase(
+          client,
+          owner,
+          resource.ownerIdentity,
+          caseResource,
+          operation,
+          'foreign',
+          tenantReassignmentAction,
+          'tenant-reassignment',
+        );
+        cases.push(reassignment);
+        if (reassignment.status === 'error') {
+          warnings.push(
+            `Tenant-reassignment case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
           );
-          cases.push(reassignment);
-          if (reassignment.status === 'error') {
-            warnings.push(
-              `Tenant-reassignment case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
-            );
-          }
-          if (reassignment.status === 'failed' && reassignment.observed === 'allowed') {
-            findings.push(dynamicFinding(reassignment, schema, resourceName));
-          }
+        }
+        if (reassignment.status === 'failed' && reassignment.observed === 'allowed') {
+          findings.push(dynamicFinding(reassignment, schema, resourceName));
+        }
+      }
+    }
+    for (const testCase of cases) {
+      if (testCase.status === 'error' && testCase.scenario === 'dual-membership-cardinality') {
+        const issue = dynamicFinding(testCase, schema, resourceName);
+        if (!findings.some((finding) => finding.fingerprint === issue.fingerprint)) {
+          findings.push(issue);
         }
       }
     }
     return { cases, findings, warnings };
   };
 
-  const entries = Object.entries(config.resources).filter(([, resource]) => !resource.public);
+  // G2: public resources are dynamically tested like any other resource.
+  const entries = Object.entries(config.resources);
   const requested = options.maxConcurrentResources ?? 1;
   const limit = outerTransactionClients.has(client)
     ? 1
