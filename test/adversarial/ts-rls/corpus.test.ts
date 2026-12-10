@@ -48,7 +48,7 @@ describe('corpus meta', () => {
   it('meets the case-count contract', () => {
     const kinds = slugs.map((slug) => metaOf(slug).kind);
     expect(kinds.filter((kind) => kind === 'control').length).toBeGreaterThanOrEqual(4);
-    expect(kinds.filter((kind) => kind === 'evasion').length).toBeGreaterThanOrEqual(6);
+    expect(kinds.filter((kind) => kind === 'evasion' || kind === 'evasion-fixed').length).toBeGreaterThanOrEqual(6);
     expect(kinds.filter((kind) => kind === 'precision').length).toBeGreaterThanOrEqual(2);
   });
 

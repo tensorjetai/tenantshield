@@ -225,6 +225,11 @@ function isUnconditionalConjunction(expression: string): boolean {
       if (!unwrapped) return false;
       if (unwrapped === 'true') return true;
       if (isAuthPresenceCheck(unwrapped)) return true;
+      // A bare `col IS [NOT] NULL` term never binds a row to the caller (wave-2b P3:
+      // ts-rls G3/G4 — null-check-only boundaries passed as tenant scoping). Conjunctions
+      // with a real tenant comparison still gate correctly: every() demands ALL terms be
+      // unconditional, so `tenant_id = auth.uid() AND deleted_at IS NULL` stays conditional.
+      if (/\bis\s+(?:not\s+)?null\b/i.test(unwrapped)) return true;
       const comparisonPatterns = [/\bis\s+not\s+distinct\s+from\b/, /=/];
       for (const pattern of comparisonPatterns) {
         for (const { index, text } of topLevelOccurrences(unwrapped, pattern)) {
@@ -448,9 +453,15 @@ function hasUnconditionalPolicyBoundary(policy: CatalogTable['policies'][number]
 
 function lacksEffectiveWriteCheck(policy: CatalogTable['policies'][number]): boolean {
   if (!policy.permissive) return false;
-  if (policy.command === 'insert') return policy.checkExpression === null;
+  // wave-2b P3/G3: a WITH CHECK that is unconditional-without-tenant-binding (bare
+  // null-checks, true, auth-presence only) does not stop writes into any tenant.
+  if (policy.command === 'insert')
+    return (
+      policy.checkExpression === null || isUnconditionalConjunction(policy.checkExpression)
+    );
   if (policy.command !== 'update' && policy.command !== 'all') return false;
-  return (policy.checkExpression ?? policy.usingExpression) === null;
+  const effectiveCheck = policy.checkExpression ?? policy.usingExpression;
+  return effectiveCheck === null || isUnconditionalConjunction(effectiveCheck);
 }
 
 function usesUserEditableMetadata(policy: CatalogTable['policies'][number]): boolean {

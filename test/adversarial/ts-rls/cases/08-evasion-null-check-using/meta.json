@@ -1,10 +1,13 @@
 {
   "family": "ts-rls",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "rule": "TS-RLS-003",
-  "description": "USING (org_id is not null): every tenant’s rows are visible to every caller.",
+  "description": "USING (org_id is not null): every tenant\u2019s rows are visible to every caller.",
   "expected": {
-    "ruleIds": [],
-    "gap": "isUnconditionalConjunction (packages/rules/src/index.ts:219-247) only recognises true, auth-presence, x = x and numeric equality as unconditional; IS NOT NULL is treated as a tenant boundary, so TS-RLS-003 stays silent on a null-check-only policy."
+    "ruleIds": [
+      "TS-RLS-003",
+      "TS-RLS-005"
+    ],
+    "note": "FIXED 2026-12-09 (wave-2b P3/G3): bare IS [NOT] NULL terms count as unconditional-without-tenant-binding. Policy command=all: both the unconditional-boundary (003) and write-check (005) rules fire."
   }
 }

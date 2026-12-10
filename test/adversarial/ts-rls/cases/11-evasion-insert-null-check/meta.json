@@ -1,10 +1,13 @@
 {
   "family": "ts-rls",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "rule": "TS-RLS-005",
   "description": "INSERT WITH CHECK (org_id is not null): rows can be written into any tenant.",
   "expected": {
-    "ruleIds": [],
-    "gap": "lacksEffectiveWriteCheck (packages/rules/src/index.ts:449-454) only tests nullness, and isExplicitlyUnconditional (249-256) via isUnconditionalConjunction (219-247) never classifies \"org_id is not null\" as unconditional; a null-check WITH CHECK therefore satisfies both TS-RLS-003 and TS-RLS-005."
+    "ruleIds": [
+      "TS-RLS-003",
+      "TS-RLS-005"
+    ],
+    "note": "FIXED 2026-12-09 (wave-2b P3/G3): write-side null-check-only WITH CHECK now classified unconditional. INSERT with omitted USING fires 003 (missing boundary) and null-check-only WITH CHECK fires 005."
   }
 }
