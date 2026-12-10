@@ -1,5 +1,9 @@
 {
   "family": "TS-STORAGE",
-  "kind": "evasion",
-  "description": "EVADE: INSERT-only policy (CHECK, no USING) with presence check counts as the private bucket boundary; any authenticated user can write arbitrary objects."
+  "kind": "evasion-fixed",
+  "description": "EVADE: INSERT-only policy (CHECK, no USING) with presence check counts as the private bucket boundary; any authenticated user can write arbitrary objects.",
+  "expected": {
+    "ruleIds": ["TS-STORAGE-001"],
+    "note": "FIXED wave-2b P3/GAP E: INSERT-only presence CHECK is not a private-bucket boundary."
+  }
 }

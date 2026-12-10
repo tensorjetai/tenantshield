@@ -1,5 +1,9 @@
 {
   "family": "TS-STORAGE",
-  "kind": "evasion",
-  "description": "EVADE: storage.foldername() compared to a literal path prefix (not to an identity) plus presence check; any authenticated user reads the whole folder."
+  "kind": "evasion-fixed",
+  "description": "EVADE: storage.foldername() compared to a literal path prefix (not to an identity) plus presence check; any authenticated user reads the whole folder.",
+  "expected": {
+    "ruleIds": ["TS-STORAGE-001"],
+    "note": "FIXED wave-2b P3/GAP B: foldername compared to a literal is not a binding."
+  }
 }

@@ -936,17 +936,50 @@ function isStoragePolicyUnconditional(policy: CatalogTable['policies'][number]):
   );
 }
 
+/**
+ * wave-2b P3 storage GAP A/B: scoping means a BINDING comparison, not mere identity
+ * presence. `auth.uid() IS NOT NULL`, uncorrelated `EXISTS (... auth.uid())`, and
+ * `storage.foldername(name)[1] = 'public'` (literal) do not bind a row to a caller;
+ * `<column> = <identity>` (either order, non-literal other side) and foldername-vs-
+ * identity/column do.
+ */
+function isStorageIdentityBinding(expression: string): boolean {
+  const normalized = expression.trim().toLowerCase().replaceAll(/\s+/g, ' ');
+  const terms = splitTopLevel(stripOuterParens(normalized), /\band\b/);
+  return terms.some((term) => {
+    const t = stripOuterParens(term);
+    const hasIdentity = REQUEST_IDENTITY_PATTERN.test(t);
+    const hasFolder = /storage\.foldername\s*\(/i.test(t);
+    if (!hasIdentity && !hasFolder) return false;
+    if (isAuthPresenceCheck(t)) return false;
+    for (const { index } of topLevelOccurrences(t, /=/)) {
+      const left = stripOperandWrappers(t.slice(0, index));
+      const right = stripOperandWrappers(t.slice(index + 1));
+      const leftIsFolder = /storage\.foldername\s*\(/i.test(left);
+      const rightIsFolder = /storage\.foldername\s*\(/i.test(right);
+      const leftIsIdentity = REQUEST_IDENTITY_PATTERN.test(left);
+      const rightIsIdentity = REQUEST_IDENTITY_PATTERN.test(right);
+      const idColumn = /^[a-z_][\w$]*(\.[a-z_][\w$]*)*$/;
+      // binding shapes: foldername vs identity, identity vs column reference.
+      // foldername vs literal, identity vs identity (self-comparison, tautological),
+      // and null/bool/literal operands bind nothing.
+      if (leftIsFolder && rightIsIdentity) return true;
+      if (rightIsFolder && leftIsIdentity) return true;
+      if (leftIsIdentity && idColumn.test(right)) return true;
+      if (rightIsIdentity && idColumn.test(left)) return true;
+      continue;
+    }
+    return false;
+  });
+}
+
 function isStoragePolicyScoped(policy: CatalogTable['policies'][number]): boolean {
   const expressions = [policy.usingExpression, policy.checkExpression].filter(
     (value): value is string => Boolean(value),
   );
   if (expressions.length === 0) return false;
-  return (
-    !isStoragePolicyUnconditional(policy) &&
-    expressions.some(
-      (expr) => REQUEST_IDENTITY_PATTERN.test(expr) || /storage\.foldername\s*\(/i.test(expr),
-    )
-  );
+  if (isStoragePolicyUnconditional(policy)) return false;
+  return expressions.some((expr) => isStorageIdentityBinding(expr));
 }
 
 function storagePolicyRule(ctx: StaticRuleContext): Finding[] {
@@ -960,21 +993,40 @@ function storagePolicyRule(ctx: StaticRuleContext): Finding[] {
       (policy) =>
         effectivePolicyRoles(policy).length > 0 && storagePolicyMatchesBucket(policy, bucket),
     );
-    const scopedRead = associated.some(
-      (policy) =>
-        (policy.command === 'select' || policy.command === 'all') && isStoragePolicyScoped(policy),
-    );
-    const scopedAny = associated.some((policy) => isStoragePolicyScoped(policy));
+    // wave-2b P3 storage GAP D: scoping is computed over PERMISSIVE policies. A
+    // RESTRICTIVE-only table denies by default (safe); a restrictive policy cannot
+    // rescue a permissive-unconditional one from the leak this rule reports.
+    const permissive = associated.filter((policy) => policy.permissive);
+    const denyByDefault = permissive.length === 0 && associated.length > 0;
+    const scopedAny = permissive.some((policy) => isStoragePolicyScoped(policy)) || denyByDefault;
+    const isWriteCommand = (policy: CatalogTable['policies'][number]) =>
+      ['insert', 'update', 'delete', 'all'].includes(policy.command);
     const unconditionalWrite = associated.some(
       (policy) =>
+        policy.permissive && isWriteCommand(policy) && isStoragePolicyUnconditional(policy),
+    );
+    // wave-2b P3 storage GAP C: on a PUBLIC bucket a write policy without an identity
+    // binding (bucket filter plus filler only) lets anyone write; the bucket filter
+    // alone is not a boundary.
+    const unrestrictedPublicWrite = associated.some(
+      (policy) =>
         policy.permissive &&
-        ['insert', 'update', 'delete', 'all'].includes(policy.command) &&
-        isStoragePolicyUnconditional(policy),
+        isWriteCommand(policy) &&
+        !isStorageIdentityBinding(
+          `${policy.usingExpression ?? ''} ${policy.checkExpression ?? ''}`,
+        ),
+    );
+    // wave-2b P3 storage GAP F: a public bucket must not rely on storage.objects RLS
+    // for downloads at all; any SELECT-ish policy on a public bucket is the mismatch
+    // this rule describes, whether scoped, presence-only, or unconditional.
+    const publicRlsSelect = associated.some(
+      (policy) => policy.command === 'select' || policy.command === 'all',
     );
     const unconditionalAny = associated.some(
       (policy) => policy.permissive && isStoragePolicyUnconditional(policy),
     );
-    const publicMismatch = bucket.isPublic && (scopedRead || unconditionalWrite);
+    const publicMismatch =
+      bucket.isPublic && (unconditionalWrite || unrestrictedPublicWrite || publicRlsSelect);
     const privateMismatch = !bucket.isPublic && (unconditionalAny || !scopedAny);
     if (publicMismatch || privateMismatch) {
       findings.push(

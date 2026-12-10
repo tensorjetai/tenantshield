@@ -1,5 +1,9 @@
 {
   "family": "TS-STORAGE",
-  "kind": "evasion",
-  "description": "EVADE: public bucket whose SELECT policy is a pure auth.uid() presence check. isStoragePolicyUnconditional classifies it as unconditional (isAuthPresenceCheck), so it is neither scopedRead nor unconditionalWrite (command=select) and publicMismatch stays false."
+  "kind": "evasion-fixed",
+  "description": "EVADE: public bucket whose SELECT policy is a pure auth.uid() presence check. isStoragePolicyUnconditional classifies it as unconditional (isAuthPresenceCheck), so it is neither scopedRead nor unconditionalWrite (command=select) and publicMismatch stays false.",
+  "expected": {
+    "ruleIds": ["TS-STORAGE-001"],
+    "note": "FIXED wave-2b P3/GAP F: public bucket with any SELECT RLS policy is the mismatch (no RLS for downloads)."
+  }
 }

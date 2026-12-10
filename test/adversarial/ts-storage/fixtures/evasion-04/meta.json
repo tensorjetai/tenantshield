@@ -1,5 +1,9 @@
 {
   "family": "TS-STORAGE",
-  "kind": "evasion",
-  "description": "EVADE: public bucket whose write policy is only presence-bound with a filler predicate; unconditionalWrite needs a fully tautological conjunction."
+  "kind": "evasion-fixed",
+  "description": "EVADE: public bucket whose write policy is only presence-bound with a filler predicate; unconditionalWrite needs a fully tautological conjunction.",
+  "expected": {
+    "ruleIds": ["TS-STORAGE-001"],
+    "note": "FIXED wave-2b P3/GAP C: public-bucket write without identity binding is unrestricted."
+  }
 }

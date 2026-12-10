@@ -27,8 +27,9 @@ const CONFIG = { resources: {} } as unknown as TenantShieldConfig;
 
 interface Meta {
   family: string;
-  kind: 'control' | 'evasion' | 'precision';
+  kind: 'control' | 'evasion' | 'evasion-fixed' | 'precision';
   description: string;
+  expected?: { ruleIds: string[]; note?: string };
 }
 
 function loadCases() {
@@ -53,13 +54,16 @@ const cases = loadCases();
 
 describe('TS-STORAGE adversarial corpus', () => {
   it('discovers a full corpus (>=4 control, >=6 evasion, >=2 precision)', () => {
-    const byKind = { control: 0, evasion: 0, precision: 0 };
+    const byKind = { control: 0, evasion: 0, precision: 0 }; // evasion bucket includes evasion-fixed
     for (const c of cases) {
       expect(c.meta.family, `${c.name} family`).toBe('TS-STORAGE');
       byKind[c.meta.kind] += 1;
     }
     expect(byKind.control).toBeGreaterThanOrEqual(4);
-    expect(byKind.evasion).toBeGreaterThanOrEqual(6);
+    const adversarial = cases.filter(
+      (c) => c.meta.kind === 'evasion' || c.meta.kind === 'evasion-fixed',
+    ).length;
+    expect(adversarial).toBeGreaterThanOrEqual(6);
     expect(byKind.precision).toBeGreaterThanOrEqual(2);
   });
 
@@ -76,6 +80,16 @@ describe('TS-STORAGE adversarial corpus', () => {
     it(`precision: ${c.name} — ${c.meta.description}`, () => {
       const findings = storageFindings(c.snapshot);
       expect(findings, `expected no TS-STORAGE-001 false positive on ${c.name}`).toHaveLength(0);
+    });
+  }
+
+  for (const c of cases.filter((c) => c.meta.kind === 'evasion-fixed')) {
+    it(`evasion-fixed: ${c.name} — ${c.meta.description}`, () => {
+      const findings = storageFindings(c.snapshot);
+      const actual = [...new Set(findings.map((finding) => finding.ruleId))].sort();
+      expect(actual, `${c.name} should now fire TS-STORAGE-001`).toEqual(
+        [...(c.meta.expected?.ruleIds ?? ['TS-STORAGE-001'])].sort(),
+      );
     });
   }
 

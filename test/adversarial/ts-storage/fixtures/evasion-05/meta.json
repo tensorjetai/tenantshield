@@ -1,5 +1,9 @@
 {
   "family": "TS-STORAGE",
-  "kind": "evasion",
-  "description": "EVADE: RESTRICTIVE presence-check policy is treated as a scoping policy even though it binds no identity to the row."
+  "kind": "evasion-fixed",
+  "description": "EVADE: RESTRICTIVE presence-check policy is treated as a scoping policy even though it binds no identity to the row.",
+  "expected": {
+    "ruleIds": ["TS-STORAGE-001"],
+    "note": "FIXED wave-2b P3/GAP D: scoping computed over permissive policies; restrictive presence binds nothing."
+  }
 }

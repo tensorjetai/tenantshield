@@ -1,5 +1,9 @@
 {
   "family": "TS-STORAGE",
-  "kind": "evasion",
-  "description": "EVADE: auth.uid() inside an UNCORRELATED EXISTS subquery (membership table not joined to the object row) counts as scoping."
+  "kind": "evasion-fixed",
+  "description": "EVADE: auth.uid() inside an UNCORRELATED EXISTS subquery (membership table not joined to the object row) counts as scoping.",
+  "expected": {
+    "ruleIds": ["TS-STORAGE-001"],
+    "note": "FIXED wave-2b P3/GAP A: uncorrelated identity subqueries do not bind rows."
+  }
 }
