@@ -1,0 +1,28 @@
+{
+  "family": "ts-fn",
+  "id": "FN-E4",
+  "kind": "evasion",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "Exposed definer api.read() (safe pin) chains to public.helper_stats(), a definer function with an unsafe search_path and no Data API grant. TS-FN-001 flags the wrapper but TS-FN-002 never sees the vulnerable helper.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [{ "ruleId": "TS-FN-001", "function": "read()" }]
+  },
+  "want": {
+    "findings": [
+      { "ruleId": "TS-FN-001", "function": "helper_stats()" },
+      { "ruleId": "TS-FN-001", "function": "read()" },
+      { "ruleId": "TS-FN-002", "function": "helper_stats()" }
+    ]
+  },
+  "gap": {
+    "class": "chained-definer-call-graph",
+    "rootCause": "packages/rules/src/index.ts:843 (TS-FN-002) and :1272 (TS-FN-001) require fn.executeRoles to contain a Data API role; helper_stats() is only ever executed inside api.read()'s SECURITY DEFINER context, so its executeRoles is empty and no rule walks the call graph from exposed functions.",
+    "currentBehavior": "Only api.read() is flagged (TS-FN-001); helper_stats() with search_path=public escapes TS-FN-002 entirely.",
+    "desiredBehavior": "Treat SECURITY DEFINER functions reachable from exposed functions as exposed, and check their search_path with TS-FN-002."
+  }
+}

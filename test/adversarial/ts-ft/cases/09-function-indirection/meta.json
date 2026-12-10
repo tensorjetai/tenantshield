@@ -1,0 +1,29 @@
+{
+  "family": "ts-ft",
+  "id": "FT-E5",
+  "kind": "evasion",
+  "rule": "TS-FT-001",
+  "description": "Foreign table has no Data API grants, but a SECURITY DEFINER function reading it is executable by anon. Remote rows leak through the function while TS-FT-001 inspects only table grants.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": []
+  },
+  "want": {
+    "findings": [
+      {
+        "table": "ft_partner_rates",
+        "role": "anon"
+      }
+    ]
+  },
+  "gap": {
+    "class": "function-indirection",
+    "rootCause": "packages/rules/src/index.ts:1197-1201 (exposedForeignTableRule scans only snapshot.tables; snapshot.functions is never consulted for foreign-table reachability). Functions are captured (packages/catalog/src/index.ts:72-80) without base-relation references.",
+    "currentBehavior": "The foreign table carries no Data API grant, so TS-FT-001 stays silent while anon reads remote rows through the definer function (TS-FN-001 may fire on the function itself, but the foreign-table exposure is unattributed).",
+    "desiredBehavior": "Correlate definer functions with foreign-table reads (pg_depend) and flag the foreign-table exposure when the function is executable by Data API roles."
+  }
+}

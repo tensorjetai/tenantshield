@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "evasion",
+  "description": "Takeover-leak UPDATE policy leaks tenant takeover, but the foreign own-row control fails 42501 so the takeover probe is skipped (index.ts:1499)."
+}

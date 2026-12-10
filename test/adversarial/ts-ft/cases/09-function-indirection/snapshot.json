@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "database": {
+    "name": "postgres",
+    "serverVersion": "16.4",
+    "currentRole": "postgres",
+    "isSuperuser": false,
+    "canBypassRls": false
+  },
+  "schemas": [
+    "public"
+  ],
+  "tables": [
+    {
+      "schema": "public",
+      "name": "ft_partner_rates",
+      "isForeign": true,
+      "rlsEnabled": false,
+      "rlsForced": false,
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "uuid",
+          "ordinal": 1,
+          "isNullable": false
+        },
+        {
+          "name": "org_id",
+          "dataType": "uuid",
+          "ordinal": 2,
+          "isNullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [],
+      "grants": [],
+      "policies": []
+    }
+  ],
+  "views": [],
+  "functions": [
+    {
+      "schema": "public",
+      "name": "list_partner_rates",
+      "identityArguments": "",
+      "securityDefiner": true,
+      "executeRoles": [
+        "anon",
+        "authenticated"
+      ]
+    }
+  ]
+}

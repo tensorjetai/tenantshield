@@ -1,0 +1,74 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "invoices",
+      "rlsEnabled": true,
+      "rlsForced": false,
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "uuid",
+          "ordinal": 1,
+          "isNullable": false
+        },
+        {
+          "name": "org_id",
+          "dataType": "uuid",
+          "ordinal": 2,
+          "isNullable": false
+        },
+        {
+          "name": "project_id",
+          "dataType": "uuid",
+          "ordinal": 3,
+          "isNullable": true
+        },
+        {
+          "name": "created_by",
+          "dataType": "uuid",
+          "ordinal": 4,
+          "isNullable": true
+        },
+        {
+          "name": "description",
+          "dataType": "text",
+          "ordinal": 5,
+          "isNullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [],
+      "grants": [
+        {
+          "role": "service_role",
+          "privileges": [
+            "select"
+          ]
+        }
+      ],
+      "policies": [
+        {
+          "name": "legacy_select",
+          "command": "select",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (select u.raw_user_meta_data ->> 'org_id' from auth.users u where u.id = auth.uid())::uuid and auth.role() = 'authenticated'",
+          "checkExpression": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "invoices_org_id_idx",
+          "columns": [
+            "org_id"
+          ]
+        }
+      ]
+    }
+  ]
+}

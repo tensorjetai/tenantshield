@@ -1,0 +1,17 @@
+{
+  "family": "ts-view",
+  "id": "V-P4",
+  "kind": "precision",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Materialized view kept private (service_role only) must not fire.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": null,
+  "gap": null
+}

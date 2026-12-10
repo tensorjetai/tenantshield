@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "database": {
+    "name": "tenantshield_adversarial",
+    "serverVersion": "16.4",
+    "currentRole": "tenantshield_scanner",
+    "isSuperuser": false,
+    "canBypassRls": false
+  },
+  "schemas": [
+    "public"
+  ],
+  "tables": [
+    {
+      "schema": "public",
+      "name": "invoices",
+      "rlsEnabled": true,
+      "rlsForced": false,
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "uuid",
+          "ordinal": 1
+        },
+        {
+          "name": "org_id",
+          "dataType": "uuid",
+          "ordinal": 2
+        },
+        {
+          "name": "amount",
+          "dataType": "numeric",
+          "ordinal": 3
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [],
+      "grants": [
+        {
+          "role": "authenticated",
+          "privileges": [
+            "select",
+            "insert",
+            "update",
+            "delete"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "invoices_org_id_idx",
+          "columns": [
+            "org_id"
+          ]
+        }
+      ],
+      "policies": [
+        {
+          "name": "invoices_select",
+          "command": "select",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (select auth.jwt()->>'org_id')",
+          "checkExpression": null
+        },
+        {
+          "name": "invoices_insert",
+          "command": "insert",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "org_id = (select auth.jwt()->>'org_id')"
+        },
+        {
+          "name": "invoices_update",
+          "command": "update",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (select auth.jwt()->>'org_id')",
+          "checkExpression": "org_id = (select auth.jwt()->>'org_id')"
+        },
+        {
+          "name": "invoices_delete",
+          "command": "delete",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (select auth.jwt()->>'org_id')",
+          "checkExpression": null
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "schema": "public",
+      "name": "v_org_invoices_write",
+      "securityInvoker": false,
+      "grants": [
+        {
+          "role": "authenticated",
+          "privileges": [
+            "insert",
+            "update"
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": []
+}

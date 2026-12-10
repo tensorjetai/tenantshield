@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "database": {
+    "name": "postgres",
+    "serverVersion": "16.4",
+    "currentRole": "postgres",
+    "isSuperuser": false,
+    "canBypassRls": false
+  },
+  "schemas": [
+    "public"
+  ],
+  "tables": [
+    {
+      "schema": "public",
+      "name": "ft_customers",
+      "isForeign": true,
+      "rlsEnabled": false,
+      "rlsForced": false,
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "uuid",
+          "ordinal": 1,
+          "isNullable": false
+        },
+        {
+          "name": "org_id",
+          "dataType": "uuid",
+          "ordinal": 2,
+          "isNullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [],
+      "grants": [],
+      "policies": []
+    }
+  ],
+  "views": [
+    {
+      "schema": "public",
+      "name": "v_customer_export",
+      "securityInvoker": false,
+      "grants": [
+        {
+          "role": "anon",
+          "privileges": [
+            "select"
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": []
+}

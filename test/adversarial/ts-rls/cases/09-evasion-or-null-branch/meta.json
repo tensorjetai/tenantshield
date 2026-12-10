@@ -1,0 +1,10 @@
+{
+  "family": "ts-rls",
+  "kind": "evasion",
+  "rule": "TS-RLS-003",
+  "description": "Tenant predicate OR org_id IS NULL: any row with a null tenant is world-readable.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "isExplicitlyUnconditional (packages/rules/src/index.ts:249-256) delegates OR branches to isUnconditionalConjunction, which does not classify \"org_id is null\" as unconditional (packages/rules/src/index.ts:219-247), so the leaky branch is invisible."
+  }
+}

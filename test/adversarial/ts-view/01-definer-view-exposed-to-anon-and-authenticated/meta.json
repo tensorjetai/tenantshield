@@ -1,0 +1,19 @@
+{
+  "family": "ts-view",
+  "id": "V-C1",
+  "kind": "control",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Plain definer view over an RLS-protected table, SELECT granted to anon and authenticated. Baseline the family must flag.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "want": null,
+  "gap": null
+}

@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Tenant column compared via a cast: app_org_id::text = ...",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: the regex at packages/rules/src/index.ts:1092 requires \"=\" immediately after the column name; a ::cast breaks the match. Fix: allow an optional cast/type annotation between column name and \"=\"."
+  }
+}

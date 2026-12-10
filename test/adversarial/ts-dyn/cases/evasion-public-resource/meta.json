@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "evasion",
+  "description": "A resource marked public:true is filtered out of dynamic testing entirely (index.ts:1634), so a fully broken policy is never probed."
+}

@@ -1,0 +1,10 @@
+{
+  "family": "ts-perf",
+  "kind": "control",
+  "description": "Configured tenant column indexed only as a non-leading key must be flagged by TS-PERF-002.",
+  "expected": {
+    "ruleIds": [
+      "TS-PERF-002"
+    ]
+  }
+}

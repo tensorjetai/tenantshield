@@ -1,0 +1,29 @@
+{
+  "family": "ts-ft",
+  "id": "FT-E2",
+  "kind": "evasion",
+  "rule": "TS-FT-001",
+  "description": "Foreign table in schema \"bridge\" that PostgREST exposes but the scanner config does not (exposedSchemas drift / FK-dependency capture path). anon holds SELECT.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": []
+  },
+  "want": {
+    "findings": [
+      {
+        "table": "ft_bridge_orders",
+        "role": "anon"
+      }
+    ]
+  },
+  "gap": {
+    "class": "schema-visibility-gate",
+    "rootCause": "packages/rules/src/index.ts:1169 (scannableTables requires snapshot.schemas.includes(table.schema)). Capture side: packages/catalog/src/index.ts:556 (schemas = exposedSchemas) and :557-566 (tables outside exposed schemas land in fixtureTables, which no static rule reads).",
+    "currentBehavior": "A foreign table whose schema is not in snapshot.schemas is skipped even with a direct anon SELECT grant; exposed-schema drift between PostgREST and the scanner config silences the rule.",
+    "desiredBehavior": "Flag foreign tables with Data API grants wherever they are captured (including fixtureTables), and/or fail when the Data API exposes a schema absent from the scanner config."
+  }
+}

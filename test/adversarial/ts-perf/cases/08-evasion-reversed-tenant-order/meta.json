@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Tenant predicate written auth-on-left: (select auth.uid()) = app_org_id (prefixed column so the name itself is inferable).",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: the TS-PERF-002 inference regex at packages/rules/src/index.ts:1092 requires <column> = auth.*; the reversed form never matches. Fix: also match auth.* = <column>, or extract identifiers from both sides of the equality."
+  }
+}

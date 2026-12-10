@@ -1,0 +1,26 @@
+{
+  "family": "ts-view",
+  "id": "V-E2",
+  "kind": "evasion",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Definer view in a reporting schema that anon/authenticated can use but that is absent from database.exposedSchemas: catalog never captures it, so no rule can fire.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "gap": {
+    "class": "recall",
+    "rootCause": "packages/catalog/src/index.ts:381 (captureCatalogSnapshot default exposedSchemas=[\"public\"]) + :409 (VIEWS_QUERY filtered by exposed schemas) + packages/rules/src/index.ts:1247",
+    "currentBehavior": "no finding (view not in snapshot at all)",
+    "desiredBehavior": "schemas with effective anon/authenticated USAGE are scanned, or the scanner reports the unscanned-schema blind spot"
+  }
+}

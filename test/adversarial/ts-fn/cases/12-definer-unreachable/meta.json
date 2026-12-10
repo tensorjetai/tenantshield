@@ -1,0 +1,15 @@
+{
+  "family": "ts-fn",
+  "id": "FN-P2",
+  "kind": "precision",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function with a safe pin and no Data API execute grant (executeRoles empty). Owner-only usage is not an exposure; no TS-FN finding may be produced.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": { "findings": [] },
+  "want": null,
+  "gap": null
+}

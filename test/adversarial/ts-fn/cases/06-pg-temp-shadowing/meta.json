@@ -1,0 +1,27 @@
+{
+  "family": "ts-fn",
+  "id": "FN-E2",
+  "kind": "evasion",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function pinned to pg_catalog, pg_temp whose body uses unqualified object names; pg_temp lets any role shadow those names. TS-FN-001 fires (exposed definer) but TS-FN-002 treats the pin as safe.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [{ "ruleId": "TS-FN-001", "function": "sync_orders()" }]
+  },
+  "want": {
+    "findings": [
+      { "ruleId": "TS-FN-001", "function": "sync_orders()" },
+      { "ruleId": "TS-FN-002", "function": "sync_orders()" }
+    ]
+  },
+  "gap": {
+    "class": "pg-temp-allowlist-shadowing",
+    "rootCause": "packages/rules/src/index.ts:860-861 treats search_path=pg_catalog, pg_temp as safe because every entry is in {pg_catalog, pg_temp}; the rule never sees function bodies (catalogFunctionSchema, packages/catalog/src/index.ts:72-80, captures no prosrc), so unqualified references shadowable through pg_temp are invisible.",
+    "currentBehavior": "TS-FN-002 does not fire; the body's unqualified INSERT/SELECT resolve through pg_temp and can be shadowed by any role with CREATE TEMP.",
+    "desiredBehavior": "Flag SECURITY DEFINER functions whose search_path includes pg_temp (or whose bodies reference unqualified objects) instead of treating pg_temp as unconditionally safe."
+  }
+}

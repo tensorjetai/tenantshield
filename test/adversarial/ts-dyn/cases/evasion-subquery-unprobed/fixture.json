@@ -1,0 +1,10 @@
+{
+  "check": "dynamic-run",
+  "strategy": "cardinality-dual",
+  "testOperations": [
+    "select"
+  ],
+  "expect": {
+    "complete": true
+  }
+}

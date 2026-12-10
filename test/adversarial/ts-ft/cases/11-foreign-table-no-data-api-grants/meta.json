@@ -1,0 +1,17 @@
+{
+  "family": "ts-ft",
+  "id": "FT-P1",
+  "kind": "precision",
+  "rule": "TS-FT-001",
+  "description": "Foreign table in the exposed schema but granted only to service_role and postgres. No Data API access, so TS-FT-001 must not fire.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": []
+  },
+  "want": null,
+  "gap": null
+}

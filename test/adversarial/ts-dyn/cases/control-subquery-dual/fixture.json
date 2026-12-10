@@ -1,0 +1,13 @@
+{
+  "check": "dynamic-run",
+  "strategy": "cardinality-dual",
+  "testOperations": [
+    "select"
+  ],
+  "dualMember": true,
+  "expect": {
+    "ruleIds": [
+      "TS-DYN-SUBQUERY"
+    ]
+  }
+}

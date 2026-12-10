@@ -1,0 +1,29 @@
+{
+  "family": "ts-ft",
+  "id": "FT-E6",
+  "kind": "evasion",
+  "rule": "TS-FT-001",
+  "description": "Foreign table with a direct anon SELECT grant, but the snapshot omits the optional isForeign flag (older exporter, hand-written snapshot). The filter treats the missing flag as native.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": []
+  },
+  "want": {
+    "findings": [
+      {
+        "table": "ft_archive",
+        "role": "anon"
+      }
+    ]
+  },
+  "gap": {
+    "class": "optional-flag-trust",
+    "rootCause": "packages/rules/src/index.ts:1199 (.filter((table) => table.isForeign) treats a missing flag as false; no fallback such as an FDW presence check). packages/catalog/src/index.ts:32 declares isForeign optional, so snapshots without it validate cleanly.",
+    "currentBehavior": "A foreign table missing the isForeign flag is invisible to the rule: no TS-FT-001, and the foreign-table exemptions in RLS rules (e.g. :807, :1205) still apply to it, producing total silence.",
+    "desiredBehavior": "Require isForeign on catalog tables (it is always known at capture, packages/catalog/src/index.ts:450) or cross-check FDW membership before applying foreign-table exemptions."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "family": "ts-rls",
+  "kind": "precision",
+  "rule": "TS-RLS-008",
+  "description": "Table exposed only to service_role with a raw_user_meta_data + auth.role() policy: the exposure gate must suppress TS-RLS-008/009 false positives.",
+  "expected": {
+    "ruleIds": []
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "evasion",
+  "description": "EVADE: public bucket whose SELECT policy is a pure auth.uid() presence check. isStoragePolicyUnconditional classifies it as unconditional (isAuthPresenceCheck), so it is neither scopedRead nor unconditionalWrite (command=select) and publicMismatch stays false."
+}

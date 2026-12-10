@@ -1,0 +1,110 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "invoices",
+      "rlsEnabled": true,
+      "rlsForced": true,
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "uuid",
+          "ordinal": 1,
+          "isNullable": false
+        },
+        {
+          "name": "org_id",
+          "dataType": "uuid",
+          "ordinal": 2,
+          "isNullable": false
+        },
+        {
+          "name": "project_id",
+          "dataType": "uuid",
+          "ordinal": 3,
+          "isNullable": true
+        },
+        {
+          "name": "created_by",
+          "dataType": "uuid",
+          "ordinal": 4,
+          "isNullable": true
+        },
+        {
+          "name": "description",
+          "dataType": "text",
+          "ordinal": 5,
+          "isNullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [],
+      "grants": [
+        {
+          "role": "authenticated",
+          "privileges": [
+            "select",
+            "insert",
+            "update",
+            "delete"
+          ]
+        }
+      ],
+      "policies": [
+        {
+          "name": "tenant_select",
+          "command": "select",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid",
+          "checkExpression": null
+        },
+        {
+          "name": "tenant_insert",
+          "command": "insert",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid"
+        },
+        {
+          "name": "tenant_update",
+          "command": "update",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid",
+          "checkExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid"
+        },
+        {
+          "name": "tenant_delete",
+          "command": "delete",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid",
+          "checkExpression": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "invoices_org_id_idx",
+          "columns": [
+            "org_id"
+          ]
+        }
+      ],
+      "ownerRoles": [
+        "postgres"
+      ]
+    }
+  ]
+}

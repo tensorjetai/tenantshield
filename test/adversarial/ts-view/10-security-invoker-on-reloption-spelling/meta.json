@@ -1,0 +1,27 @@
+{
+  "family": "ts-view",
+  "id": "V-E4",
+  "kind": "precision",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "View made invoker with `ALTER VIEW ... SET (security_invoker = on)`. The catalog only matches the literal reloption string \"security_invoker=true\", so a genuinely invoker view can be reported (suspected false positive; needs a live PG 15+ to confirm reloptions normalization).",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "want": {
+    "ruleIds": []
+  },
+  "gap": {
+    "class": "precision",
+    "rootCause": "packages/catalog/src/index.ts:136 (`'security_invoker=true' = ANY(c.reloptions)`) — no normalization of on/true/spacing",
+    "currentBehavior": "finding emitted for an invoker view (suspected)",
+    "desiredBehavior": "no finding",
+    "verification": "run on PostgreSQL 16: select reloptions from pg_class where relname = 'v_org_invoices_si';"
+  }
+}

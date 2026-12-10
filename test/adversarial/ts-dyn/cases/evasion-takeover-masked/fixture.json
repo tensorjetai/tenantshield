@@ -1,0 +1,13 @@
+{
+  "check": "dynamic-run",
+  "strategy": "takeover-leak",
+  "testOperations": [
+    "update"
+  ],
+  "expect": {
+    "skippedScenarios": [
+      "tenant-takeover"
+    ],
+    "skippedPlainCross": true
+  }
+}

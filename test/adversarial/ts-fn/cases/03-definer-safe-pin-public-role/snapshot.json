@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "database": {
+    "name": "postgres",
+    "serverVersion": "16.4",
+    "currentRole": "postgres",
+    "isSuperuser": false,
+    "canBypassRls": false
+  },
+  "schemas": ["public"],
+  "tables": [],
+  "views": [],
+  "functions": [
+    {
+      "schema": "public",
+      "name": "daily_stats",
+      "identityArguments": "",
+      "securityDefiner": true,
+      "proconfig": ["search_path=pg_catalog, pg_temp"],
+      "executeRoles": ["public"]
+    }
+  ]
+}

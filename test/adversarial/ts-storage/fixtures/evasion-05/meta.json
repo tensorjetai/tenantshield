@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "evasion",
+  "description": "EVADE: RESTRICTIVE presence-check policy is treated as a scoping policy even though it binds no identity to the row."
+}

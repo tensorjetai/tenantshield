@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Unwrapped auth.uid() policy on a foreign (FDW) table.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: the table filter at packages/rules/src/index.ts:1046 excludes isForeign tables; FDW tables with RLS still evaluate policies per row. Fix: run perf checks on foreign tables or document the exclusion."
+  }
+}

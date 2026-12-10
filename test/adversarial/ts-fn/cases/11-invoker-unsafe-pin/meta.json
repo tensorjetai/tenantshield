@@ -1,0 +1,15 @@
+{
+  "family": "ts-fn",
+  "id": "FN-P1",
+  "kind": "precision",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY INVOKER function, exposed schema, unpinned search_path, granted to Data API roles. Invoker functions enforce the caller's RLS, so no TS-FN finding may be produced.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": { "findings": [] },
+  "want": null,
+  "gap": null
+}

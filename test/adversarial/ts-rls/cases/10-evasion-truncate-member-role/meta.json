@@ -1,0 +1,10 @@
+{
+  "family": "ts-rls",
+  "kind": "evasion",
+  "rule": "TS-RLS-010",
+  "description": "TRUNCATE granted to api_worker, a role authenticated inherits; TRUNCATE itself bypasses RLS.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "truncatePrivilegeRule (packages/rules/src/index.ts:804-812) only inspects grants whose role is literally public/anon/authenticated; role-membership expansion (authenticated INHERITS api_worker) is never resolved, so inherited TRUNCATE is silent."
+  }
+}

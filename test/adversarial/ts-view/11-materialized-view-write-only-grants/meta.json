@@ -1,0 +1,26 @@
+{
+  "family": "ts-view",
+  "id": "V-E5",
+  "kind": "evasion",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Materialized view exposed for INSERT/DELETE only (insertable MV pattern / maintenance grants) — same select-only filter, so nothing is reported.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "gap": {
+    "class": "recall",
+    "rootCause": "packages/rules/src/index.ts:1252-1259 (select-only grant filter)",
+    "currentBehavior": "no finding",
+    "desiredBehavior": "any Data API role privilege on a materialized view is flagged (MV rules can write through to the base table)"
+  }
+}

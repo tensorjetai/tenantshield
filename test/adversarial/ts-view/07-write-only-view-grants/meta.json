@@ -1,0 +1,26 @@
+{
+  "family": "ts-view",
+  "id": "V-E1",
+  "kind": "evasion",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Auto-updatable definer view granted INSERT/UPDATE but not SELECT: writes execute with view-owner privileges and bypass invoices RLS, yet TS-VIEW-001 stays silent.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "gap": {
+    "class": "recall",
+    "rootCause": "packages/rules/src/index.ts:1252-1259 (grant filter requires privileges.includes(\"select\"))",
+    "currentBehavior": "no finding",
+    "desiredBehavior": "any Data API role write grant on a non-security-invoker view is flagged"
+  }
+}

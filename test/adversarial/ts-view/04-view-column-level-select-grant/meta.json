@@ -1,0 +1,19 @@
+{
+  "family": "ts-view",
+  "id": "V-C4",
+  "kind": "control",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Column-level SELECT grant (has_any_column_privilege path in GRANTS_QUERY) must be treated as exposure.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "want": null,
+  "gap": null
+}

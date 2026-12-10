@@ -1,0 +1,26 @@
+{
+  "family": "ts-view",
+  "id": "V-E3",
+  "kind": "evasion",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "A definer view exposed to anon+authenticated is silenced purely by declaring a same-named resource with public: true — no finding, no suppression note.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "gap": {
+    "class": "recall-by-config",
+    "rootCause": "packages/rules/src/index.ts:1249 (ctx.resourceFor(view)?.public -> continue) with no info-level suppression record",
+    "currentBehavior": "no finding",
+    "desiredBehavior": "suppression is recorded (baseline/info finding) so silencing an RLS-bypassing view is visible in review"
+  }
+}

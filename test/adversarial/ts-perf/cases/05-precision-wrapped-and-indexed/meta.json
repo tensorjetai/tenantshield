@@ -1,0 +1,8 @@
+{
+  "family": "ts-perf",
+  "kind": "precision",
+  "description": "Scalar-wrapped auth.uid() plus a leading index on tenant_id: secure, no TS-PERF finding.",
+  "expected": {
+    "ruleIds": []
+  }
+}

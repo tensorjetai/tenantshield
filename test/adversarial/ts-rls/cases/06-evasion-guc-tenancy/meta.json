@@ -1,0 +1,10 @@
+{
+  "family": "ts-rls",
+  "kind": "evasion",
+  "rule": "TS-RLS-003",
+  "description": "Tenant scoping sourced from an application GUC (app.current_org_id) instead of request identity; a stale or user-settable GUC leaks cross-tenant rows.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "REQUEST_IDENTITY_PATTERN (packages/rules/src/index.ts:43-44) only matches auth.uid()/auth.jwt()/current_setting('request.jwt.*'); no rule checks that a predicate binds the tenant column to request identity, so a syntactically conditional but externally sourced predicate is silent."
+  }
+}

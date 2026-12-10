@@ -1,0 +1,81 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "invoices",
+      "rlsEnabled": true,
+      "rlsForced": false,
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "uuid",
+          "ordinal": 1,
+          "isNullable": false
+        },
+        {
+          "name": "org_id",
+          "dataType": "uuid",
+          "ordinal": 2,
+          "isNullable": false
+        },
+        {
+          "name": "project_id",
+          "dataType": "uuid",
+          "ordinal": 3,
+          "isNullable": true
+        },
+        {
+          "name": "created_by",
+          "dataType": "uuid",
+          "ordinal": 4,
+          "isNullable": true
+        },
+        {
+          "name": "description",
+          "dataType": "text",
+          "ordinal": 5,
+          "isNullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "foreignKeys": [],
+      "grants": [
+        {
+          "role": "authenticated",
+          "privileges": [
+            "select"
+          ]
+        },
+        {
+          "role": "api_worker",
+          "privileges": [
+            "select",
+            "truncate"
+          ]
+        }
+      ],
+      "policies": [
+        {
+          "name": "tenant_select",
+          "command": "select",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid",
+          "checkExpression": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "invoices_org_id_idx",
+          "columns": [
+            "org_id"
+          ]
+        }
+      ]
+    }
+  ]
+}

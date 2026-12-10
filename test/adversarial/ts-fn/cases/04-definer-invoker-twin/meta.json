@@ -1,0 +1,20 @@
+{
+  "family": "ts-fn",
+  "id": "FN-C4",
+  "kind": "control",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "Definer and invoker twins of read_invoices/list_invoices, both granted to anon and both unpinned. Only the definer may be flagged, proving the family discriminates on prosecdef.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      { "ruleId": "TS-FN-001", "function": "read_invoices()" },
+      { "ruleId": "TS-FN-002", "function": "read_invoices()" }
+    ]
+  },
+  "want": null,
+  "gap": null
+}

@@ -1,0 +1,19 @@
+{
+  "family": "ts-view",
+  "id": "V-C3",
+  "kind": "control",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Definer view with no explicit anon/authenticated grant but a PUBLIC SELECT: exposure arrives through PUBLIC, which the rule must still count.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "want": null,
+  "gap": null
+}

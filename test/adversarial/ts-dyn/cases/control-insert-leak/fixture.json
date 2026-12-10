@@ -1,0 +1,12 @@
+{
+  "check": "dynamic-run",
+  "strategy": "leak-all",
+  "testOperations": [
+    "insert"
+  ],
+  "expect": {
+    "ruleIds": [
+      "TS-DYN-INSERT"
+    ]
+  }
+}

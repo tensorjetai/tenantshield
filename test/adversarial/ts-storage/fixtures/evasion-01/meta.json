@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "evasion",
+  "description": "EVADE: presence check (auth.uid() IS NOT NULL) + filler predicate masquerades as tenant scoping on a private bucket; any authenticated user reads every object."
+}

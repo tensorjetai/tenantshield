@@ -1,0 +1,9 @@
+{
+  "family": "ts-rls",
+  "kind": "precision",
+  "rule": "TS-RLS-003",
+  "description": "Hardened table: forced RLS, non-API owner, tenant-scoped USING + WITH CHECK for all four operations. Nothing may fire.",
+  "expected": {
+    "ruleIds": []
+  }
+}

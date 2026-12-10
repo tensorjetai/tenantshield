@@ -1,0 +1,80 @@
+{
+  "config": {
+    "resources": {}
+  },
+  "snapshot": {
+    "version": 1,
+    "database": {
+      "name": "db",
+      "serverVersion": "16.0",
+      "currentRole": "postgres",
+      "isSuperuser": false,
+      "canBypassRls": false
+    },
+    "schemas": [
+      "public"
+    ],
+    "tables": [
+      {
+        "schema": "public",
+        "name": "invoices",
+        "isForeign": false,
+        "rlsEnabled": true,
+        "rlsForced": true,
+        "ownerRoles": [
+          "postgres"
+        ],
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "uuid",
+            "ordinal": 1,
+            "isNullable": false
+          },
+          {
+            "name": "tenant_id",
+            "dataType": "uuid",
+            "ordinal": 2
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ],
+        "foreignKeys": [],
+        "grants": [
+          {
+            "role": "authenticated",
+            "privileges": [
+              "select",
+              "insert",
+              "update",
+              "delete"
+            ]
+          }
+        ],
+        "policies": [
+          {
+            "name": "tenant_isolation",
+            "command": "all",
+            "permissive": true,
+            "roles": [
+              "authenticated"
+            ],
+            "usingExpression": "org_id = (select auth.jwt() ->> 'sub')",
+            "checkExpression": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "invoices_pkey",
+            "columns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [],
+    "functions": []
+  }
+}

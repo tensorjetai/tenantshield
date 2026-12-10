@@ -1,0 +1,20 @@
+{
+  "family": "ts-fn",
+  "id": "FN-C2",
+  "kind": "control",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function in exposed schema app pinned to a mutable search_path (public), granted to authenticated. Both rules must fire.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      { "ruleId": "TS-FN-001", "function": "export_rows(p_org_id uuid)" },
+      { "ruleId": "TS-FN-002", "function": "export_rows(p_org_id uuid)" }
+    ]
+  },
+  "want": null,
+  "gap": null
+}

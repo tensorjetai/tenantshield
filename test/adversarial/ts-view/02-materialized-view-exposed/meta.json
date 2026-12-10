@@ -1,0 +1,19 @@
+{
+  "family": "ts-view",
+  "id": "V-C2",
+  "kind": "control",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Materialized view (no security_invoker possible) granted SELECT to authenticated: caches owner-query rows across tenants.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "want": null,
+  "gap": null
+}

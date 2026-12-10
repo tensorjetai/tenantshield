@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "evasion",
+  "description": "Foreign-rows-only UPDATE policy leaks reverse-cross, but the owner own-row control fails 42501 so the reverse-cross probe is skipped (index.ts:1466)."
+}

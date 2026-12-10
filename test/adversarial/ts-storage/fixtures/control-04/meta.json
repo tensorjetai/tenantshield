@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "control",
+  "description": "Private bucket whose only policy filters on a non-identity column (owner = team literal): no auth boundary at all."
+}

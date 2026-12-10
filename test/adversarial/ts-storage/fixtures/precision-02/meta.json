@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "precision",
+  "description": "Secure: public bucket with no policies and anon SELECT grants; public downloads are intentional and RLS-independent."
+}

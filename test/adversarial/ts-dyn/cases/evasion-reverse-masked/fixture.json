@@ -1,0 +1,12 @@
+{
+  "check": "dynamic-run",
+  "strategy": "update-foreign-rows-only",
+  "testOperations": [
+    "update"
+  ],
+  "expect": {
+    "skippedScenarios": [
+      "reverse-cross"
+    ]
+  }
+}

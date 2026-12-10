@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "Broken UPDATE policies let cross-tenant updates through; TS-DYN-UPDATE must fire for cross, reverse-cross, reassignment and takeover."
+}

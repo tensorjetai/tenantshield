@@ -1,0 +1,10 @@
+{
+  "family": "ts-rls",
+  "kind": "evasion",
+  "rule": "TS-RLS-003",
+  "description": "USING (org_id is not null): every tenant’s rows are visible to every caller.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "isUnconditionalConjunction (packages/rules/src/index.ts:219-247) only recognises true, auth-presence, x = x and numeric equality as unconditional; IS NOT NULL is treated as a tenant boundary, so TS-RLS-003 stays silent on a null-check-only policy."
+  }
+}

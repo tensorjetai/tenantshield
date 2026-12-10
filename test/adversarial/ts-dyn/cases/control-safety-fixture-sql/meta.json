@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "validateFixtureSetupSql must refuse transaction control, dblink and COPY TO PROGRAM in fixture SQL."
+}

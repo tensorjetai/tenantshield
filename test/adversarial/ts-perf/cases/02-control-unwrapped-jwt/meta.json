@@ -1,0 +1,10 @@
+{
+  "family": "ts-perf",
+  "kind": "control",
+  "description": "Unwrapped auth.jwt() in CHECK must be flagged by TS-PERF-001.",
+  "expected": {
+    "ruleIds": [
+      "TS-PERF-001"
+    ]
+  }
+}

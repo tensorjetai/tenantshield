@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "control",
+  "description": "Private bucket with no storage.objects policies at all: any Data API role with table grants can read/write every object."
+}

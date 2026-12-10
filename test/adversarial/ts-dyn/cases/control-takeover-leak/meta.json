@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "Foreign identity reassigns an owner row to its own tenant (tenant takeover); TS-DYN-UPDATE must fire."
+}

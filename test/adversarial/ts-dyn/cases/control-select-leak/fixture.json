@@ -1,0 +1,12 @@
+{
+  "check": "dynamic-run",
+  "strategy": "leak-all",
+  "testOperations": [
+    "select"
+  ],
+  "expect": {
+    "ruleIds": [
+      "TS-DYN-SELECT"
+    ]
+  }
+}

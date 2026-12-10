@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "precision",
+  "description": "validateFixtureSetupSql accepts deterministic DML without transaction control or side-effecting functions."
+}

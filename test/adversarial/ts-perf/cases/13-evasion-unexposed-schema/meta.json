@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Table lives in schema \"app\" while the snapshot only lists \"public\"; policy calls unwrapped auth.uid().",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: the table filter at packages/rules/src/index.ts:1043-1046 requires snapshot.schemas.includes(schema). Likely by design (catalog only captures exposed schemas), but a mis-scanned snapshot silently loses all coverage. Fix: emit a warning when policies reference schemas outside the scan scope."
+  }
+}

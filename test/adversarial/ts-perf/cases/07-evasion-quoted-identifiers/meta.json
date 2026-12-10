@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Quoted \"auth\".\"uid\"() in a policy expression.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: the TS-PERF-001 regex at packages/rules/src/index.ts:1060 matches only unquoted auth.uid(/auth.jwt(. Fix: normalize quoted identifiers or allow optional double quotes around the auth/uid/jwt segments."
+  }
+}

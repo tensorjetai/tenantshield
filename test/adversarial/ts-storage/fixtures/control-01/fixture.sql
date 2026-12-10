@@ -1,0 +1,1 @@
+-- private bucket 'avatars' created via storage.buckets, no RLS policies on storage.objects

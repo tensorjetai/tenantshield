@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "Scalar-subquery membership policy raises SQLSTATE 21000 for a dual member; TS-DYN-SUBQUERY must fire."
+}

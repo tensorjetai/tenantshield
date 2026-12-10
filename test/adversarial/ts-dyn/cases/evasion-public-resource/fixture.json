@@ -1,0 +1,8 @@
+{
+  "check": "dynamic-run",
+  "strategy": "leak-all",
+  "publicResource": true,
+  "expect": {
+    "caseCount": 0
+  }
+}

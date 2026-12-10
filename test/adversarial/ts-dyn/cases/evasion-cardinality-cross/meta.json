@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "evasion",
+  "description": "SQLSTATE 21000 fires on the cross probe; executeCase records an inconclusive 'error' because 21000 maps to TS-DYN-SUBQUERY only in the dual branch (index.ts:997)."
+}

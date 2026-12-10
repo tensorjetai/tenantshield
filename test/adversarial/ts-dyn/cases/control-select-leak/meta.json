@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "Broken SELECT policy (USING true) lets a foreign identity read the owner row; TS-DYN-SELECT must fire."
+}

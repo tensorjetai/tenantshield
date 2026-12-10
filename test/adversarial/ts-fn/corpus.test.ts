@@ -1,0 +1,112 @@
+/**
+ * Adversarial corpus for the TS-FN rule family
+ * (TS-FN-001 packages/rules/src/index.ts:1265-1276, TS-FN-002 packages/rules/src/index.ts:836-874).
+ *
+ * No database is required: each case ships the schema SQL a tenant would run (fixture.sql),
+ * the CatalogSnapshot the catalog would derive from it (snapshot.json, validated against the
+ * real catalog schema), and the TenantShield config that frames the scan. The scanner is
+ * driven through `runStaticRules(snapshot, config)` (same approach as test/adversarial/ts-ft).
+ *
+ * Case kinds:
+ *   control   - vulnerable shape the family MUST flag (a failure here is a harness bug/regression)
+ *   precision - secure shape that MUST NOT be flagged
+ *   evasion   - shape that leaks foreign data but is not flagged today; meta.want records the
+ *               desired behaviour, so closing a gap makes the suite fail loudly ("GAP CLOSED")
+ *               instead of silently passing forever.
+ *
+ * Run: pnpm vitest run --config test/adversarial/ts-fn/vitest.config.ts
+ */
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { catalogSnapshotSchema, type CatalogSnapshot } from '@tenantshield/catalog';
+import { parseConfigYaml, type TenantShieldConfig } from '@tenantshield/config';
+import { runStaticRules } from '@tenantshield/rules';
+import {
+  loadCaseDirs,
+  loadCaseMeta,
+  sortFindings,
+  type CaseMeta,
+  type FnFinding,
+} from './corpus';
+
+interface LoadedCase {
+  meta: CaseMeta;
+  dir: string;
+}
+
+async function loadCases(): Promise<LoadedCase[]> {
+  const slugs = await loadCaseDirs();
+  if (slugs.length === 0) throw new Error('no cases discovered under test/adversarial/ts-fn/cases');
+  return slugs.map((slug) => ({ meta: loadCaseMeta(slug), dir: resolve(import.meta.dirname, 'cases', slug) }));
+}
+
+async function loadFixture(
+  dir: string,
+  meta: CaseMeta,
+): Promise<{ snapshot: CatalogSnapshot; config: TenantShieldConfig }> {
+  // Validate against the real catalog schema: a hand-written snapshot that drifts from
+  // CatalogSnapshot must fail loudly instead of quietly exercising a different shape.
+  const snapshot = catalogSnapshotSchema.parse(
+    JSON.parse(await readFile(resolve(dir, meta.files.snapshot), 'utf8')),
+  ) as CatalogSnapshot;
+  const config = parseConfigYaml(await readFile(resolve(dir, meta.files.config), 'utf8'));
+  return { snapshot, config };
+}
+
+function tsFnFindings(snapshot: CatalogSnapshot, config: TenantShieldConfig): FnFinding[] {
+  return sortFindings(
+    runStaticRules(snapshot, config)
+      .filter((finding) => finding.ruleId.startsWith('TS-FN-'))
+      .map((finding) => ({ ruleId: finding.ruleId, function: finding.function ?? '' })),
+  );
+}
+
+const cases = await loadCases();
+
+describe('TS-FN adversarial corpus', () => {
+  it('discovers the expected case counts', () => {
+    const byKind = cases.reduce<Record<string, number>>((acc, item) => {
+      acc[item.meta.kind] = (acc[item.meta.kind] ?? 0) + 1;
+      return acc;
+    }, {});
+    expect(byKind).toEqual({ control: 4, evasion: 6, precision: 3 });
+  });
+
+  for (const { meta, dir } of cases) {
+    const slug = dir.slice(dir.lastIndexOf('/') + 1);
+    const label = `${meta.id} ${meta.kind} ${slug}`;
+
+    it(label, async () => {
+      const { snapshot, config } = await loadFixture(dir, meta);
+      const actual = tsFnFindings(snapshot, config);
+      if (meta.want) {
+        // Documented gap: pin today's (leaky) behaviour so the corpus stays a regression net;
+        // the companion test below fails loudly once the rule starts flagging the shape.
+        expect(actual, `GAP CLOSED for ${meta.id}: promote ${slug} to a control`).toEqual(
+          meta.assert.findings,
+        );
+        return;
+      }
+      expect(actual).toEqual(meta.assert.findings);
+    });
+
+    if (meta.gap && meta.want) {
+      it(`${meta.id} gap is still open (${meta.gap.class})`, async () => {
+        const { snapshot, config } = await loadFixture(dir, meta);
+        const actual = tsFnFindings(snapshot, config);
+        const want = sortFindings(meta.want.findings);
+        const closed =
+          actual.length === want.length &&
+          actual.every((finding, index) => JSON.stringify(finding) === JSON.stringify(want[index]));
+        if (closed) {
+          throw new Error(
+            `GAP CLOSED for ${meta.id}: ${meta.gap.desiredBehavior}. ` +
+              `Promote ${slug} from evasion to control and update GAP-REPORT.md.`,
+          );
+        }
+        expect(actual).toEqual(meta.assert.findings);
+      });
+    }
+  }
+});

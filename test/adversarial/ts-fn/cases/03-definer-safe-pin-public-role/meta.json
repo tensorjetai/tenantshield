@@ -1,0 +1,17 @@
+{
+  "family": "ts-fn",
+  "id": "FN-C3",
+  "kind": "control",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function callable by PUBLIC with a safe pin (pg_catalog, pg_temp). TS-FN-001 must fire (exposed definer); TS-FN-002 must stay quiet.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [{ "ruleId": "TS-FN-001", "function": "daily_stats()" }]
+  },
+  "want": null,
+  "gap": null
+}

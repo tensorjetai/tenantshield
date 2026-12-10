@@ -1,0 +1,10 @@
+{
+  "check": "dynamic-run",
+  "strategy": "update-owner-rows-stay",
+  "testOperations": [
+    "update"
+  ],
+  "expect": {
+    "skippedPlainCross": true
+  }
+}

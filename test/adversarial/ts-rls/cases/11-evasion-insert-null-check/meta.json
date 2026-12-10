@@ -1,0 +1,10 @@
+{
+  "family": "ts-rls",
+  "kind": "evasion",
+  "rule": "TS-RLS-005",
+  "description": "INSERT WITH CHECK (org_id is not null): rows can be written into any tenant.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "lacksEffectiveWriteCheck (packages/rules/src/index.ts:449-454) only tests nullness, and isExplicitlyUnconditional (249-256) via isUnconditionalConjunction (219-247) never classifies \"org_id is not null\" as unconditional; a null-check WITH CHECK therefore satisfies both TS-RLS-003 and TS-RLS-005."
+  }
+}

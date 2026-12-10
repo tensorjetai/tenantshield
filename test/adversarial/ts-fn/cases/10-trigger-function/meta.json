@@ -1,0 +1,22 @@
+{
+  "family": "ts-fn",
+  "id": "FN-E6",
+  "kind": "evasion",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER trigger function with EXECUTE granted to anon; anon holds TRIGGER on an exposed table and can fire the definer body. Both rules skip isTrigger functions.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": { "findings": [] },
+  "want": {
+    "findings": [{ "ruleId": "TS-FN-001", "function": "tg_audit()" }]
+  },
+  "gap": {
+    "class": "trigger-function-exclusion",
+    "rootCause": "packages/rules/src/index.ts:1271 (TS-FN-001) and :839 (TS-FN-002) skip functions with isTrigger=true; the exclusion assumes trigger functions are unreachable, but a Data API role holding TRIGGER privilege can CREATE TRIGGER ... EXECUTE FUNCTION and fire the definer body on any write to the table.",
+    "currentBehavior": "No finding; the unpinned SECURITY DEFINER trigger function is invisible to the scan.",
+    "desiredBehavior": "Flag SECURITY DEFINER trigger functions granted to Data API roles (or at least those without a pinned search_path) instead of excluding all triggers."
+  }
+}

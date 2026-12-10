@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "evasion",
+  "description": "EVADE: auth.uid() inside an UNCORRELATED EXISTS subquery (membership table not joined to the object row) counts as scoping."
+}

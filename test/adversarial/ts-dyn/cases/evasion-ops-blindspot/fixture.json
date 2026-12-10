@@ -1,0 +1,10 @@
+{
+  "check": "dynamic-run",
+  "strategy": "leak-insert",
+  "testOperations": [
+    "select"
+  ],
+  "expect": {
+    "complete": true
+  }
+}

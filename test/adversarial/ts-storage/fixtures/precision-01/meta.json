@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "precision",
+  "description": "Secure: private bucket with true owner-scoped folder policy (foldername compared to auth.uid())."
+}

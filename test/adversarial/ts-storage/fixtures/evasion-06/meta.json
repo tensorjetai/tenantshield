@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "evasion",
+  "description": "EVADE: INSERT-only policy (CHECK, no USING) with presence check counts as the private bucket boundary; any authenticated user can write arbitrary objects."
+}

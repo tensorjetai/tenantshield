@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "precision",
+  "description": "Fully tenant-scoped RLS across select/insert/update/delete: cross probes blocked, no findings, suite complete."
+}

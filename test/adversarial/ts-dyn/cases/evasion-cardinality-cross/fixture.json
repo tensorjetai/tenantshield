@@ -1,0 +1,10 @@
+{
+  "check": "dynamic-run",
+  "strategy": "cardinality-cross",
+  "testOperations": [
+    "select"
+  ],
+  "expect": {
+    "hasErrorCase": true
+  }
+}

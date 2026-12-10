@@ -1,0 +1,19 @@
+{
+  "family": "ts-view",
+  "id": "V-C5",
+  "kind": "control",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Definer view over a table whose RLS policies are correct: clean table policies must not excuse the view (owner-privilege bypass).",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "want": null,
+  "gap": null
+}

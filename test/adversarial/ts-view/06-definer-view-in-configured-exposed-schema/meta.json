@@ -1,0 +1,19 @@
+{
+  "family": "ts-view",
+  "id": "V-C6",
+  "kind": "control",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Definer view in a non-public schema that the tenant declared in database.exposedSchemas: still flagged (shows the schema filter is config-driven, not public-only).",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "config.yaml"
+  },
+  "assert": {
+    "ruleIds": [
+      "TS-VIEW-001"
+    ]
+  },
+  "want": null,
+  "gap": null
+}
