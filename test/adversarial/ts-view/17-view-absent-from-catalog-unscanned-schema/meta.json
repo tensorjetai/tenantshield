@@ -1,7 +1,7 @@
 {
   "family": "ts-view",
   "id": "V-E2b",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "ruleFamily": "TS-VIEW-001",
   "description": "Catalog-faithful companion of 08: with database.exposedSchemas unset, VIEWS_QUERY never returns the reporting view, so the snapshot contains no view at all and TS-VIEW-001 cannot even consider it.",
   "files": {
@@ -10,15 +10,7 @@
     "config": "../config.yaml"
   },
   "assert": {
-    "ruleIds": []
-  },
-  "want": {
-    "ruleIds": ["TS-VIEW-001"]
-  },
-  "gap": {
-    "class": "recall",
-    "rootCause": "packages/catalog/src/index.ts:381 (default exposedSchemas=[\"public\"]) and :140 (VIEWS_QUERY nspname = ANY(exposed schemas))",
-    "currentBehavior": "no finding (view absent from snapshot)",
-    "desiredBehavior": "views reachable by anon/authenticated through schema USAGE are captured regardless of database.exposedSchemas"
+    "ruleIds": ["TS-VIEW-001"],
+    "note": "G2: definer view in unscanned schema with Data API grants now captured and flagged."
   }
 }

@@ -1,7 +1,7 @@
 {
   "family": "ts-view",
   "id": "V-E6",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "ruleFamily": "TS-VIEW-001",
   "description": "One view exposed to public + anon + authenticated produces a single merged finding (role = \"anon, authenticated, public\"); there is no per-role finding and no dynamic (TS-DYN) counterpart, so per-role remediation/verification is impossible.",
   "files": {
@@ -10,15 +10,7 @@
     "config": "../config.yaml"
   },
   "assert": {
-    "ruleIds": ["TS-VIEW-001"],
-    "views": ["v_org_invoices_all"],
-    "count": 1
-  },
-  "want": null,
-  "gap": {
-    "class": "coverage",
-    "rootCause": "packages/rules/src/index.ts:1123-1152 + :1252-1260 (roles collapsed via roles.join(', ') into one finding); packages/runner dynamic cases only iterate config.resources tables",
-    "currentBehavior": "1 merged finding, no dynamic view probe",
-    "desiredBehavior": "per-role findings (or a documented dynamic view probe) so each exposed identity is verifiable"
+    "ruleIds": ["TS-VIEW-001", "TS-VIEW-001", "TS-VIEW-001"],
+    "note": "G4: one finding per exposed role (public, anon, authenticated)."
   }
 }

@@ -1194,7 +1194,18 @@ function performanceRules(ctx: StaticRuleContext): Finding[] {
   return findings;
 }
 
-function definerViewFinding(view: CatalogView, roles: readonly string[]): Finding {
+/**
+ * wave-2b P3 view G1/G4: one finding per exposed role (actionable remediation), and the
+ * privilege set drives the wording — write-only grants on a definer view execute writes
+ * with owner privileges and bypass base-table RLS just like SELECT does.
+ */
+function definerViewFinding(
+  view: CatalogView,
+  role: string,
+  privileges: readonly string[],
+): Finding {
+  const hasSelect = privileges.includes('select');
+  const grantLabel = privileges.join('/').toUpperCase();
   return finding({
     ruleId: 'TS-VIEW-001',
     title: view.isMaterialized
@@ -1205,23 +1216,54 @@ function definerViewFinding(view: CatalogView, roles: readonly string[]): Findin
     source: 'static',
     schema: view.schema,
     table: view.name,
-    role: roles.join(', '),
-    operation: 'select',
+    role,
+    operation: hasSelect
+      ? 'select'
+      : ((privileges.find((p) => p !== 'select') ?? 'insert') as 'insert' | 'update' | 'delete'),
     expected: view.isMaterialized
       ? 'No Data API SELECT grant on materialized views'
-      : 'security_invoker=true or no Data API SELECT grant',
+      : hasSelect
+        ? 'security_invoker=true or no Data API SELECT grant'
+        : 'No Data API write grants on definer views',
     observed: view.isMaterialized
       ? 'Granted materialized view caches owner-query rows and does not enforce PostgreSQL RLS'
-      : 'Granted view uses its owner privileges and can bypass underlying RLS',
+      : hasSelect
+        ? 'Granted view uses its owner privileges and can bypass underlying RLS'
+        : `Granted view lets ${grantLabel} execute with owner privileges, bypassing base-table RLS`,
     reproduction: {
       command: 'tenantshield scan',
       details: view.isMaterialized
         ? `${view.schema}.${view.name}: inspect materialized view SELECT grants`
-        : `${view.schema}.${view.name}: inspect security_invoker and SELECT grants`,
+        : `${view.schema}.${view.name}: inspect security_invoker and ${grantLabel} grants`,
     },
     remediation: view.isMaterialized
-      ? `REVOKE SELECT ON MATERIALIZED VIEW ${view.schema}.${view.name} FROM anon, authenticated, PUBLIC; or move it to an unexposed schema.`
-      : 'Set security_invoker=true on PostgreSQL 15+ or revoke Data API access and move the view to an unexposed schema.',
+      ? `REVOKE SELECT ON MATERIALIZED VIEW ${view.schema}.${view.name} FROM ${role}, PUBLIC; or move it to an unexposed schema.`
+      : hasSelect
+        ? `Set security_invoker=true on PostgreSQL 15+ or revoke Data API access (${role}) and move the view to an unexposed schema.`
+        : `REVOKE ${grantLabel} ON ${view.isMaterialized ? 'MATERIALIZED VIEW' : 'VIEW'} ${view.schema}.${view.name} FROM ${role}; or move the view to an unexposed schema.`,
+    documentationUrl: `${DOCS_BASE}ts-view-001`,
+  });
+}
+
+/** wave-2b P3 view G3: every public-resource suppression leaves an info trail. */
+function suppressedViewFinding(view: CatalogView, roles: readonly string[]): Finding {
+  return finding({
+    ruleId: 'TS-VIEW-001',
+    title: 'Definer view suppressed by public resource config',
+    severity: 'info',
+    confidence: 'high',
+    source: 'static',
+    schema: view.schema,
+    table: view.name,
+    role: roles.join(', '),
+    expected: 'Suppression by a public:true resource is reviewed, not silent',
+    observed: `Config resource for ${view.schema}.${view.name} declares public: true, suppressing the definer-view finding for roles ${roles.join(', ')}`,
+    reproduction: {
+      command: 'tenantshield scan',
+      details: `${view.schema}.${view.name}: review the public: true resource declaration`,
+    },
+    remediation:
+      'Verify the public: true resource is intentional; a stale or mistyped declaration silently downgrades RLS coverage.',
     documentationUrl: `${DOCS_BASE}ts-view-001`,
   });
 }
@@ -1317,21 +1359,37 @@ function missingWriteCheckRule(ctx: StaticRuleContext): Finding[] {
 function definerViewRule(ctx: StaticRuleContext): Finding[] {
   const findings: Finding[] = [];
   for (const view of ctx.snapshot.views) {
+    if (view.securityInvoker) continue;
+    // wave-2b P3 view G2: exposed schemas plus schemas the catalog flagged as
+    // Data-API-reachable but unscanned (anon/authenticated USAGE); anything else is
+    // captured-but-unreachable and stays silent (unit-tested scoping).
     if (
-      !ctx.snapshot.schemas.includes(view.schema) ||
-      view.securityInvoker ||
-      ctx.resourceFor(view)?.public
+      !ctx.snapshot.schemas.includes(view.schema) &&
+      !(ctx.snapshot.unscannedViewSchemas ?? []).includes(view.schema)
     )
       continue;
-    const roles = view.grants
-      .filter(
-        (grant) =>
-          ['public', 'anon', 'authenticated'].includes(grant.role) &&
-          grant.privileges.includes('select'),
-      )
-      .map((grant) => grant.role)
-      .sort();
-    if (roles.length > 0) findings.push(definerViewFinding(view, roles));
+    // wave-2b P3 view G2: views are scanned regardless of exposedSchemas — a definer view
+    // with Data API grants is reachable wherever those roles hold schema USAGE, and the
+    // catalog now captures it (the old schema filter hid the blind spot entirely).
+    const grantsByRole = new Map<string, Set<string>>();
+    for (const grant of view.grants) {
+      if (!['public', 'anon', 'authenticated'].includes(grant.role)) continue;
+      const dataApi = grant.privileges.filter((privilege) =>
+        ['select', 'insert', 'update', 'delete'].includes(privilege),
+      );
+      if (dataApi.length === 0) continue;
+      const set = grantsByRole.get(grant.role) ?? new Set<string>();
+      dataApi.forEach((privilege) => set.add(privilege));
+      grantsByRole.set(grant.role, set);
+    }
+    if (grantsByRole.size === 0) continue;
+    if (ctx.resourceFor(view)?.public) {
+      findings.push(suppressedViewFinding(view, [...grantsByRole.keys()].sort()));
+      continue;
+    }
+    for (const role of [...grantsByRole.keys()].sort()) {
+      findings.push(definerViewFinding(view, role, [...grantsByRole.get(role)!].sort()));
+    }
   }
   return findings;
 }

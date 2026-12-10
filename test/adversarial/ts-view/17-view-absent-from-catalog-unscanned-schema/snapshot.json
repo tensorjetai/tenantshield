@@ -81,6 +81,20 @@
       ]
     }
   ],
-  "views": [],
-  "functions": []
+  "views": [
+    {
+      "schema": "reporting",
+      "name": "v_reporting_invoices",
+      "securityInvoker": false,
+      "isMaterialized": false,
+      "grants": [
+        {
+          "role": "authenticated",
+          "privileges": ["select"]
+        }
+      ]
+    }
+  ],
+  "functions": [],
+  "unscannedViewSchemas": ["reporting"]
 }

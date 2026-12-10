@@ -94,6 +94,7 @@ export const catalogSnapshotSchema = z.object({
   tables: z.array(catalogTableSchema),
   fixtureTables: z.array(catalogTableSchema).optional(),
   views: z.array(catalogViewSchema),
+  unscannedViewSchemas: z.array(z.string()).optional(),
   functions: z.array(catalogFunctionSchema),
   storageBuckets: z
     .array(z.object({ id: z.string(), name: z.string(), isPublic: z.boolean() }))
@@ -141,7 +142,10 @@ SELECT n.nspname AS schema_name, c.relname AS view_name,
        c.relkind = 'm' AS is_materialized
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE c.relkind IN ('v', 'm') AND n.nspname = ANY($1::text[])
+WHERE c.relkind IN ('v', 'm')
+  AND (n.nspname = ANY($1::text[])
+    OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = 'anon' AND has_schema_privilege('anon', n.oid, 'USAGE'))
+    OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = 'authenticated' AND has_schema_privilege('authenticated', n.oid, 'USAGE')))
 ORDER BY n.nspname, c.relname`;
 
 const COLUMNS_QUERY = `
@@ -571,6 +575,13 @@ async function readCatalogSnapshot(
         }
       : {}),
     views: [...views.values()],
+    unscannedViewSchemas: [
+      ...new Set(
+        [...views.values()]
+          .map((view) => view.schema)
+          .filter((schema) => !exposedSchemas.includes(schema)),
+      ),
+    ],
     functions: functionsResult.rows.map((row) => ({
       schema: String(row['schema_name']),
       name: String(row['function_name']),

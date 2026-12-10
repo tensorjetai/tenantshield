@@ -10,8 +10,7 @@
     "config": "../config.yaml"
   },
   "assert": {
-    "ruleIds": ["TS-VIEW-001"]
-  },
-  "want": null,
-  "gap": null
+    "ruleIds": ["TS-VIEW-001", "TS-VIEW-001"],
+    "note": "wave-2b P3/G4: one finding per exposed role."
+  }
 }

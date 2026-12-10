@@ -128,7 +128,7 @@ describe('TS-VIEW adversarial corpus', () => {
       acc[item.meta.kind] = (acc[item.meta.kind] ?? 0) + 1;
       return acc;
     }, {});
-    expect(byKind).toEqual({ control: 6, evasion: 6, precision: 5 });
+    expect(byKind).toEqual({ control: 6, 'evasion-fixed': 6, precision: 5 });
   });
 
   for (const { meta, dir } of cases) {
