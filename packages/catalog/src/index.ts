@@ -24,6 +24,8 @@ export const catalogPolicySchema = z.object({
 const catalogGrantSchema = z.object({
   role: z.string(),
   privileges: z.array(operationSchema),
+  /** wave-2b P3 rls G5: Data API roles that inherit this grantee role (pg_auth_members). */
+  inheritedBy: z.array(z.string()).optional(),
 });
 
 export const catalogTableSchema = z.object({
@@ -228,12 +230,25 @@ WHERE NOT (n.nspname = ANY($1::text[]))`;
 
 const GRANTS_QUERY = `
 SELECT n.nspname AS schema_name, c.relname AS table_name,
-       role.grantee, privilege.privilege_type
+       role.grantee, privilege.privilege_type,
+       CASE WHEN role.role_oid = 0 OR role.grantee IN ('anon', 'authenticated') THEN NULL
+            ELSE (SELECT array_agg(api.rolname ORDER BY api.rolname)
+                  FROM pg_roles api
+                  WHERE api.rolname IN ('anon', 'authenticated')
+                    AND pg_has_role(api.oid, role.role_oid, 'MEMBER'))
+       END AS inherited_by
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 JOIN LATERAL (
   SELECT rolname AS grantee, oid AS role_oid FROM pg_roles WHERE rolname IN ('anon', 'authenticated')
   UNION ALL SELECT 'public', 0::oid
+  UNION ALL
+  SELECT dep.rolname, dep.oid FROM pg_roles dep
+  WHERE EXISTS (
+    SELECT 1 FROM pg_roles api
+    WHERE api.rolname IN ('anon', 'authenticated')
+      AND pg_has_role(api.oid, dep.oid, 'MEMBER')
+  )
 ) role ON true
 CROSS JOIN (VALUES
   ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')
@@ -522,6 +537,12 @@ async function readCatalogSnapshot(
     }
     const privilege = operationSchema.parse(String(row['privilege_type']).toLowerCase());
     if (!grant.privileges.includes(privilege)) grant.privileges.push(privilege);
+    const inherited = row['inherited_by'];
+    if (Array.isArray(inherited) && inherited.length > 0) {
+      grant.inheritedBy = [
+        ...new Set([...(grant.inheritedBy ?? []), ...inherited.map(String)]),
+      ].sort();
+    }
   }
   for (const row of policiesResult.rows) {
     const schema = String(row['schema_name']);

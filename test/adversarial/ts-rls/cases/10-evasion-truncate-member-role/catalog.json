@@ -46,7 +46,8 @@
         },
         {
           "role": "api_worker",
-          "privileges": ["select", "truncate"]
+          "privileges": ["select", "truncate"],
+          "inheritedBy": ["authenticated"]
         }
       ],
       "policies": [

@@ -1,10 +1,10 @@
 {
   "family": "ts-rls",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "rule": "TS-RLS-003",
   "description": "Policy scopes project_id by the caller user id while the configured tenant column is org_id: not org-scoped at all.",
   "expected": {
-    "ruleIds": [],
-    "gap": "No rule verifies that a policy predicate references the configured tenantColumn. tenantColumn is only consumed by the restrictive-guard downgrade path (packages/rules/src/index.ts:593-612 fullyGuardedByRestrictivePolicies, wired at 1219-1223), never to validate permissive predicates."
+    "ruleIds": ["TS-RLS-003"],
+    "note": "FIXED wave-2b P3/G2: identity bound to a column other than the configured tenant column (without ever binding it) is an unverified boundary and fires TS-RLS-003."
   }
 }

@@ -45,6 +45,10 @@ const REQUEST_IDENTITY_PATTERN =
 
 const BOOLEAN_CONNECTIVE_PATTERN = /\b(?:and|or|not)\b/;
 
+/** wave-2b P3 rls G1: current_setting GUCs outside request.jwt.* are session-spoofable
+ *  (any SQL in the session can set_config), so a boundary sourced from them is unverified. */
+const GUC_OUTSIDE_REQUEST = /current_setting\s*\(\s*['"](?!request\.jwt\.)/i;
+
 function topLevelOccurrences(expression: string, pattern: RegExp): TopLevelOccurrence[] {
   const occurrences: TopLevelOccurrence[] = [];
   const matcher = new RegExp(
@@ -599,6 +603,51 @@ function missingPolicyFindings(table: CatalogTable): Finding[] {
   return findings;
 }
 
+/**
+ * wave-2b P3 rls G1/G2: an unverified boundary is one whose identity source is a plain
+ * app GUC (spoofable via set_config), or one that binds the caller to a column other than
+ * the configured tenant column while never binding that column. Both leave tenant rows
+ * reachable despite looking conditional, so TS-RLS-003 must not stay silent on them.
+ */
+function bindsWrongTenantColumn(expression: string, tenantColumn: string): boolean {
+  const normalized = expression.trim().toLowerCase().replaceAll(/\s+/g, ' ');
+  const terms = splitTopLevel(stripOuterParens(normalized), /\band\b/);
+  let bindsTenant = false;
+  let bindsOther = false;
+  for (const term of terms) {
+    const t = stripOuterParens(term);
+    if (!REQUEST_IDENTITY_PATTERN.test(t)) continue;
+    if (isAuthPresenceCheck(t)) continue;
+    for (const { index } of topLevelOccurrences(t, /=/)) {
+      const left = stripOperandWrappers(t.slice(0, index));
+      const right = stripOperandWrappers(t.slice(index + 1));
+      const leftId = REQUEST_IDENTITY_PATTERN.test(left);
+      const rightId = REQUEST_IDENTITY_PATTERN.test(right);
+      if (leftId === rightId) continue;
+      const column = leftId ? right : left;
+      if (!/^[a-z_][\w$]*(\.[a-z_][\w$]*)*$/.test(column)) continue;
+      const bare = column.split('.').pop()!;
+      if (bare === tenantColumn.toLowerCase()) bindsTenant = true;
+      else bindsOther = true;
+    }
+  }
+  return bindsOther && !bindsTenant;
+}
+
+function hasUnverifiedBoundary(
+  policy: CatalogTable['policies'][number],
+  tenantColumn?: string,
+): boolean {
+  const expressions = [policy.usingExpression, policy.checkExpression].filter(
+    (value): value is string => Boolean(value),
+  );
+  for (const expression of expressions) {
+    if (GUC_OUTSIDE_REQUEST.test(expression)) return true;
+    if (tenantColumn && bindsWrongTenantColumn(expression, tenantColumn)) return true;
+  }
+  return false;
+}
+
 function unconditionalPolicyFindings(table: CatalogTable, tenantColumn?: string): Finding[] {
   const findings: Finding[] = [];
   for (const policy of table.policies) {
@@ -606,7 +655,7 @@ function unconditionalPolicyFindings(table: CatalogTable, tenantColumn?: string)
     if (
       !policy.permissive ||
       activePolicyPairs(table, policy).length === 0 ||
-      !hasUnconditionalPolicyBoundary(policy) ||
+      (!hasUnconditionalPolicyBoundary(policy) && !hasUnverifiedBoundary(policy, tenantColumn)) ||
       fullyGuardedByRestrictivePolicies(table, policy, tenantColumn)
     ) {
       continue;
@@ -815,8 +864,13 @@ function truncatePrivilegeRule(ctx: StaticRuleContext): Finding[] {
   for (const table of ctx.snapshot.tables) {
     if (table.isForeign || !ctx.snapshot.schemas.includes(table.schema)) continue;
     for (const grant of table.grants) {
+      // wave-2b P3 rls G5: a grant to a role that anon/authenticated inherit is an
+      // effective Data API grant — TRUNCATE still bypasses RLS through it.
       if (
-        !['public', 'anon', 'authenticated'].includes(grant.role) ||
+        !(
+          ['public', 'anon', 'authenticated'].includes(grant.role) ||
+          (grant.inheritedBy ?? []).length > 0
+        ) ||
         !grant.privileges.includes('truncate')
       )
         continue;
