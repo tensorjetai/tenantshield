@@ -80,9 +80,7 @@ async function loadFixture(
   const snapshotPath = resolve(caseRoot, meta.files.snapshot);
   // Validate against the real catalog schema: a hand-written snapshot that drifts from
   // CatalogSnapshot must fail loudly instead of quietly exercising a different shape.
-  const snapshot = catalogSnapshotSchema.parse(
-    JSON.parse(await readFile(snapshotPath, 'utf8')),
-  ) as CatalogSnapshot;
+  const snapshot = catalogSnapshotSchema.parse(JSON.parse(await readFile(snapshotPath, 'utf8')));
   const config = parseConfigYaml(await readFile(resolve(caseRoot, meta.files.config), 'utf8'));
   return { snapshot, config };
 }

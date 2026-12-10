@@ -52,7 +52,7 @@ async function loadFixture(
   // CatalogSnapshot must fail loudly instead of quietly exercising a different shape.
   const snapshot = catalogSnapshotSchema.parse(
     JSON.parse(await readFile(resolve(dir, meta.files.snapshot), 'utf8')),
-  ) as CatalogSnapshot;
+  );
   const config = parseConfigYaml(await readFile(resolve(dir, meta.files.config), 'utf8'));
   return { snapshot, config };
 }

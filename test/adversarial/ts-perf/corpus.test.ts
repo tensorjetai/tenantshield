@@ -31,7 +31,7 @@ const caseIds = readdirSync(CASES_DIR).filter((entry) =>
 
 function loadCase(id: string) {
   const dir = join(CASES_DIR, id);
-  const meta: Meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
+  const meta: Meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as Meta;
   const fixture = JSON.parse(readFileSync(join(dir, 'fixture.json'), 'utf8')) as {
     config: TenantShieldConfig;
     snapshot: CatalogSnapshot;

@@ -40,7 +40,7 @@ function loadCases() {
     const meta = JSON.parse(readFileSync(resolve(dir, 'meta.json'), 'utf8')) as Meta;
     const snapshot = catalogSnapshotSchema.parse(
       JSON.parse(readFileSync(resolve(dir, 'snapshot.json'), 'utf8')),
-    ) as CatalogSnapshot;
+    );
     return { name, meta, snapshot };
   });
 }

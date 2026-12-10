@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-base-to-string, @typescript-eslint/require-await --
+   adversarial harness deliberately handles untyped SQL values and sync-returning async
+   SqlClient methods; targeted casts would add noise without safety. */
 /**
  * Stateful fake DynamicSqlClient simulating PostgreSQL with row-level
  * security, so the TS-DYN dynamic probing logic in packages/runner/src/index.ts
