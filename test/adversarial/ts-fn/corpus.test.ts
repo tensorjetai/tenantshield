@@ -73,7 +73,7 @@ describe('TS-FN adversarial corpus', () => {
       acc[item.meta.kind] = (acc[item.meta.kind] ?? 0) + 1;
       return acc;
     }, {});
-    expect(byKind).toEqual({ control: 4, evasion: 6, precision: 3 });
+    expect(byKind).toEqual({ control: 4, evasion: 3, 'evasion-fixed': 3, precision: 3 });
   });
 
   for (const { meta, dir } of cases) {

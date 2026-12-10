@@ -1,7 +1,7 @@
 {
   "family": "ts-fn",
   "id": "FN-E5",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "rules": ["TS-FN-001", "TS-FN-002"],
   "description": "SECURITY DEFINER function pinned to search_path=\"Pg_Catalog\" (quoted, mixed case): a distinct, attacker-creatable schema, not pg_catalog. TS-FN-002 dequotes and lowercases the value and treats the pin as safe.",
   "files": {
@@ -10,18 +10,19 @@
     "config": "../../config.yaml"
   },
   "assert": {
-    "findings": [{ "ruleId": "TS-FN-001", "function": "quoted_path()" }]
-  },
-  "want": {
     "findings": [
-      { "ruleId": "TS-FN-001", "function": "quoted_path()" },
-      { "ruleId": "TS-FN-002", "function": "quoted_path()" }
+      {
+        "ruleId": "TS-FN-001",
+        "function": "quoted_path()"
+      },
+      {
+        "ruleId": "TS-FN-002",
+        "function": "quoted_path()"
+      }
     ]
   },
-  "gap": {
-    "class": "quoted-identifier-normalization",
-    "rootCause": "packages/rules/src/index.ts:851-852 applies replaceAll('\"', '') and toLowerCase() to the search_path value before comparison, destroying quoted-identifier semantics: \"Pg_Catalog\" is case-sensitive and denotes a different schema than pg_catalog, yet normalizes to the allowlisted pg_catalog.",
-    "currentBehavior": "TS-FN-002 does not fire; the function resolves unqualified names through the attacker-controllable \"Pg_Catalog\" schema.",
-    "desiredBehavior": "Only treat an UNQUOTED pg_catalog element as the system catalog; any quoted element (or element that is not literally pg_catalog/pg_temp after case-sensitive comparison) is unsafe."
+  "expected": {
+    "ruleIds": ["TS-FN-002"],
+    "note": "FIXED wave-2b P3/fn-GAP-5: search_path elements compared literally; quoted/cased elements are unsafe."
   }
 }

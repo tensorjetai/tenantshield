@@ -132,7 +132,10 @@ describe('static rule pack', () => {
     expect(findings.map((item) => item.ruleId)).toContain('TS-RLS-010');
     expect(findings.map((item) => item.ruleId)).toContain('TS-FN-002');
     expect(findings.map((item) => item.ruleId)).toContain('TS-PERF-002');
-    expect(findings).not.toContainEqual(
+    // wave-2b P3 fn GAP-6: a definer trigger function whose execute roles include a
+    // Data API role is directly executable (and fireable on any write), so TS-FN-001
+    // must flag it; the old blanket isTrigger exclusion hid exactly this shape.
+    expect(findings).toContainEqual(
       expect.objectContaining({ ruleId: 'TS-FN-001', function: 'trigger_fn()' }),
     );
   });

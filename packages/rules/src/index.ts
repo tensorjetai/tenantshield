@@ -901,28 +901,29 @@ function securityDefinerSearchPathRule(ctx: StaticRuleContext): Finding[] {
     .filter((fn) => {
       if (
         !ctx.snapshot.schemas.includes(fn.schema) ||
-        fn.isTrigger ||
+        (fn.isTrigger &&
+          !fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role))) ||
         !fn.securityDefiner ||
         !fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role))
       )
         return false;
       const setting = fn.proconfig?.find((entry) => /^search_path\s*=/i.test(entry));
       if (!setting) return true;
-      const value = setting
-        .slice(setting.indexOf('=') + 1)
-        .trim()
-        .replaceAll('"', '')
-        .toLowerCase();
-      const schemas = value
+      // wave-2b P3 fn GAP-5: quoted or differently-cased elements denote different
+      // (attacker-creatable) schemas, so elements are compared literally — only an
+      // unquoted lowercase `pg_catalog` (and, pre-GAP-2, never pg_temp) is safe.
+      // wave-2b P3 fn GAP-2: pg_temp left the allowlist entirely; a SECURITY DEFINER
+      // search_path containing pg_temp lets caller-created temp objects shadow
+      // unqualified references inside the definer body.
+      const rawValue = setting.slice(setting.indexOf('=') + 1).trim();
+      const schemas = rawValue
         .split(',')
         .map((schema) => schema.trim())
         .filter(Boolean);
-      return (
+      return !(
         schemas.length > 0 &&
-        !(
-          schemas[0] === 'pg_catalog' &&
-          schemas.every((schema) => ['pg_catalog', 'pg_temp'].includes(schema))
-        )
+        schemas[0] === 'pg_catalog' &&
+        schemas.every((schema) => schema === 'pg_catalog')
       );
     })
     .map((fn) =>
@@ -944,7 +945,7 @@ function securityDefinerSearchPathRule(ctx: StaticRuleContext): Finding[] {
           details: `${fn.schema}.${fn.name}: inspect proconfig`,
         },
         remediation:
-          'Set a safe function search_path such as pg_catalog, pg_temp and schema-qualify application objects.',
+          'Set a safe function search_path of pg_catalog only and schema-qualify application objects; pg_temp in a SECURITY DEFINER path lets caller temp objects shadow references.',
         documentationUrl: `${DOCS_BASE}ts-fn-002`,
       }),
     );
@@ -1454,7 +1455,8 @@ function securityDefinerRule(ctx: StaticRuleContext): Finding[] {
       (fn) =>
         ctx.snapshot.schemas.includes(fn.schema) &&
         fn.securityDefiner &&
-        !fn.isTrigger &&
+        (!fn.isTrigger ||
+          fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role))) &&
         fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role)),
     )
     .map((fn) => securityDefinerFinding(fn));

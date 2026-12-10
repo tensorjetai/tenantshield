@@ -16,7 +16,7 @@
       "name": "daily_stats",
       "identityArguments": "",
       "securityDefiner": true,
-      "proconfig": ["search_path=pg_catalog, pg_temp"],
+      "proconfig": ["search_path=pg_catalog"],
       "executeRoles": ["public"]
     }
   ]
