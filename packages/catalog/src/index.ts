@@ -146,8 +146,12 @@ FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('v', 'm')
   AND (n.nspname = ANY($1::text[])
-    OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = 'anon' AND has_schema_privilege('anon', n.oid, 'USAGE'))
-    OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = 'authenticated' AND has_schema_privilege('authenticated', n.oid, 'USAGE')))
+    OR (n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+        AND EXISTS (
+          SELECT 1 FROM pg_roles r
+          WHERE r.rolname IN ('anon', 'authenticated')
+            AND has_schema_privilege(r.oid, n.oid, 'USAGE')
+        )))
 ORDER BY n.nspname, c.relname`;
 
 const COLUMNS_QUERY = `
