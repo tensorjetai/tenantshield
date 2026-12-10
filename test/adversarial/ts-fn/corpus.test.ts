@@ -25,6 +25,9 @@ import { runStaticRules } from '@tenantshield/rules';
 import {
   loadCaseDirs,
   loadCaseMeta,
+  parseFixtureSearchPaths,
+  readFixtureSql,
+  snapshotSearchPath,
   sortFindings,
   type CaseMeta,
   type FnFinding,
@@ -66,6 +69,48 @@ function tsFnFindings(snapshot: CatalogSnapshot, config: TenantShieldConfig): Fn
 }
 
 const cases = await loadCases();
+
+describe('fixture.sql <-> snapshot.json drift guard', () => {
+  // Precedent: the ts-rls harness drift-guards fixture.sql against catalog.json. Here the
+  // failure mode is narrower but the lesson is identical: ts-fn case 03 shipped a fixture
+  // pinning `pg_catalog, pg_temp` while its snapshot had been re-pinned to `pg_catalog`,
+  // so the control stayed green only through an unfaithful snapshot. Compare the fixture's
+  // SET search_path elements against the snapshot proconfig for every captured function.
+  // Fixture functions the snapshot never captured (unexposed-schema evasions) are skipped
+  // on purpose — capture invisibility is the documented behaviour there.
+  it('every fixture search_path pin matches the snapshot proconfig', async () => {
+    for (const { meta, dir } of cases) {
+      const slug = dir.slice(dir.lastIndexOf('/') + 1);
+      const pins = parseFixtureSearchPaths(readFixtureSql(slug));
+      const snapshot = catalogSnapshotSchema.parse(
+        JSON.parse(await readFile(resolve(dir, meta.files.snapshot), 'utf8')),
+      );
+      const problems: string[] = [];
+      for (const fn of snapshot.functions) {
+        const pin = pins.find(
+          (candidate) =>
+            candidate.name === fn.name &&
+            (candidate.schema === null || candidate.schema === fn.schema),
+        );
+        const fromSnapshot = snapshotSearchPath(fn.proconfig);
+        if (!pin) {
+          if (fromSnapshot) {
+            problems.push(
+              `${fn.schema}.${fn.name}: snapshot proconfig pins search_path=[${fromSnapshot.join(', ')}] but fixture.sql pins nothing`,
+            );
+          }
+          continue;
+        }
+        if (JSON.stringify(pin.searchPath) !== JSON.stringify(fromSnapshot)) {
+          problems.push(
+            `${fn.schema}.${fn.name}: fixture search_path=[${(pin.searchPath ?? []).join(', ')}] snapshot proconfig=[${(fromSnapshot ?? []).join(', ')}]`,
+          );
+        }
+      }
+      expect(problems, `${slug} fixture<->snapshot drift`).toEqual([]);
+    }
+  });
+});
 
 describe('TS-FN adversarial corpus', () => {
   it('discovers the expected case counts', () => {

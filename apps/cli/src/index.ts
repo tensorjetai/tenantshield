@@ -115,11 +115,9 @@ function quoteSqlIdentifier(identifier: string): string {
 }
 
 export function dynamicTestResources(config: TenantShieldConfig): TrackedResource[] {
-  return Object.entries(config.resources)
-    .filter(([, resource]) => !resource.public)
-    .map(([name, resource]) => ({
-      qualified: `${quoteSqlIdentifier(resource.schema ?? 'public')}.${quoteSqlIdentifier(name)}`,
-    }));
+  return Object.entries(config.resources).map(([name, resource]) => ({
+    qualified: `${quoteSqlIdentifier(resource.schema ?? 'public')}.${quoteSqlIdentifier(name)}`,
+  }));
 }
 
 export function createResourceProgressTracker(

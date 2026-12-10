@@ -826,8 +826,11 @@ export interface DynamicCaseResult {
     | 'tenant-takeover'
     | 'reverse-tenant-reassignment'
     | 'reverse-tenant-takeover'
-    | 'dual-membership'
-    | 'dual-membership-cardinality';
+    | 'dual-membership';
+  // SQLSTATE 21000 (cardinality violation) observed on this probe. Kept
+  // separate from `scenario` so the case report still names the probe that
+  // actually errored (R3-W1).
+  cardinalityViolation?: boolean;
 }
 
 export interface DynamicRunResult {
@@ -1026,7 +1029,8 @@ async function executeCase(
     }
     if (postgresErrorCode(error) === '21000') {
       // A cardinality violation is a membership-policy signal on any probe,
-      // not only the dual-membership controls (GAP G5).
+      // not only the dual-membership controls (GAP G5). The probe keeps its
+      // own scenario so the case report names what actually errored.
       return {
         resource: resourceName,
         operation,
@@ -1034,7 +1038,8 @@ async function executeCase(
         identity: identityName,
         status: 'error',
         observed: 'sql-error',
-        scenario: 'dual-membership-cardinality',
+        cardinalityViolation: true,
+        ...(scenario ? { scenario } : {}),
       };
     }
     if (control === 'foreign' && isAuthorizationError(error)) {
@@ -1060,30 +1065,49 @@ async function executeCase(
   }
 }
 
+function cardinalityFinding(testCase: DynamicCaseResult, schema: string, table: string): Finding {
+  const dual = testCase.scenario === 'dual-membership';
+  const scenarioLabel =
+    testCase.scenario === 'reverse-cross'
+      ? 'reverse cross-tenant'
+      : testCase.scenario === 'tenant-reassignment'
+        ? 'tenant-reassignment'
+        : testCase.scenario === 'tenant-takeover'
+          ? 'tenant-takeover'
+          : testCase.scenario === 'reverse-tenant-reassignment'
+            ? 'reverse tenant-reassignment'
+            : testCase.scenario === 'reverse-tenant-takeover'
+              ? 'reverse tenant-takeover'
+              : 'cross-tenant';
+  const base: Omit<Finding, 'fingerprint'> = {
+    ruleId: 'TS-DYN-SUBQUERY',
+    title: 'Tenant membership policy raises a cardinality error',
+    severity: 'high',
+    // High confidence only when a dedicated dual-organization control hit
+    // SQLSTATE 21000; other probes infer the same root cause (R3-W1).
+    confidence: dual ? 'high' : 'medium',
+    source: 'dynamic',
+    schema,
+    table,
+    operation: testCase.operation,
+    identity: testCase.identity,
+    expected:
+      'Membership predicates return a set and support users belonging to multiple organizations',
+    observed: dual
+      ? 'A positive dual-organization control raised SQLSTATE 21000'
+      : `The ${scenarioLabel} ${testCase.operation.toUpperCase()} probe as ${testCase.identity} raised SQLSTATE 21000`,
+    reproduction: {
+      command: 'tenantshield test',
+      details: `${schema}.${table} as ${testCase.identity}; SQLSTATE 21000 details redacted`,
+    },
+    remediation: 'Use IN or EXISTS for multi-membership checks instead of a scalar subquery.',
+    documentationUrl: 'https://github.com/tensorjetai/tenantshield#ts-dyn-subquery',
+  };
+  return { ...base, fingerprint: createFindingFingerprint(base) };
+}
+
 function dynamicFinding(testCase: DynamicCaseResult, schema: string, table: string): Finding {
-  if (testCase.scenario === 'dual-membership-cardinality') {
-    const base: Omit<Finding, 'fingerprint'> = {
-      ruleId: 'TS-DYN-SUBQUERY',
-      title: 'Tenant membership policy raises a cardinality error',
-      severity: 'high',
-      confidence: 'high',
-      source: 'dynamic',
-      schema,
-      table,
-      operation: testCase.operation,
-      identity: testCase.identity,
-      expected:
-        'Membership predicates return a set and support users belonging to multiple organizations',
-      observed: 'A positive dual-organization control raised SQLSTATE 21000',
-      reproduction: {
-        command: 'tenantshield test',
-        details: `${schema}.${table} as ${testCase.identity}; SQLSTATE 21000 details redacted`,
-      },
-      remediation: 'Use IN or EXISTS for multi-membership checks instead of a scalar subquery.',
-      documentationUrl: 'https://github.com/tensorjetai/tenantshield#ts-dyn-subquery',
-    };
-    return { ...base, fingerprint: createFindingFingerprint(base) };
-  }
+  if (testCase.cardinalityViolation) return cardinalityFinding(testCase, schema, table);
   const ruleId = `TS-DYN-${testCase.operation.toUpperCase()}`;
   const reassignment = testCase.scenario === 'tenant-reassignment';
   const takeover = testCase.scenario === 'tenant-takeover';
@@ -1576,7 +1600,7 @@ export async function runDynamicTests(
       }
     }
     for (const testCase of cases) {
-      if (testCase.status === 'error' && testCase.scenario === 'dual-membership-cardinality') {
+      if (testCase.status === 'error' && testCase.cardinalityViolation) {
         const issue = dynamicFinding(testCase, schema, resourceName);
         if (!findings.some((finding) => finding.fingerprint === issue.fingerprint)) {
           findings.push(issue);
@@ -1594,11 +1618,27 @@ export async function runDynamicTests(
     : Math.min(8, Math.max(1, Number.isFinite(requested) ? Math.floor(requested) : 1));
   const results: ResourceOutcome[] = new Array<ResourceOutcome>(entries.length);
   let cursor = 0;
+  let degradedResources = 0;
   await Promise.all(
     Array.from({ length: Math.min(limit, entries.length) }, async () => {
       while (cursor < entries.length) {
         const index = cursor++;
-        results[index] = await runResource(entries[index]![0], entries[index]![1]);
+        const [resourceName, resource] = entries[index]!;
+        try {
+          results[index] = await runResource(resourceName, resource);
+        } catch (error) {
+          // R3-W2: one untestable resource must not abort the whole run.
+          // Record a per-resource diagnostic (already redacted) and continue.
+          if (!(error instanceof FixtureSetupError)) throw error;
+          degradedResources += 1;
+          results[index] = {
+            cases: [],
+            findings: [],
+            warnings: [
+              `Dynamic tests skipped for ${resource.schema ?? 'public'}.${resourceName}: ${error.message}`,
+            ],
+          };
+        }
       }
     }),
   );
@@ -1608,6 +1648,7 @@ export async function runDynamicTests(
   const warnings = results.flatMap((entry) => entry.warnings);
   const complete =
     cases.length > 0 &&
+    degradedResources === 0 &&
     !cases.some(
       (testCase) =>
         testCase.status === 'error' ||

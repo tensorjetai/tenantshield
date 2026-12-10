@@ -1,29 +1,29 @@
 # Rule catalog
 
-| Rule              | Meaning                                                                                        | Default severity |
-| ----------------- | ---------------------------------------------------------------------------------------------- | ---------------- |
-| `TS-RLS-001`      | Exposed table has RLS disabled                                                                 | Critical         |
-| `TS-RLS-002`      | Data API role has an operation grant without applicable policy                                 | High             |
-| `TS-RLS-003`      | Permissive policy has an omitted, unconditional, or auth-only non-tenant boundary              | High             |
-| `TS-RLS-004`      | Policy targets a role outside configured identities                                            | High             |
-| `TS-RLS-005`      | INSERT/UPDATE policy lacks an effective `WITH CHECK` boundary                                  | Medium           |
-| `TS-RLS-006`      | Connection role is superuser or has `BYPASSRLS`; effective dynamic role is separately verified | Medium           |
-| `TS-RLS-007`      | Data API role inherits table ownership and bypasses RLS unless RLS is forced                   | Critical         |
-| `TS-RLS-008`      | Active RLS policy trusts user-editable `user_metadata` for authorization                       | High             |
-| `TS-RLS-009`      | Active RLS policy calls deprecated `auth.role()` or `auth.email()` helpers                     | Low              |
-| `TS-RLS-010`      | Data API role has `TRUNCATE`, which bypasses row-level security                                | Critical/High    |
-| `TS-FT-001`       | Foreign table is exposed through the Data API without PostgreSQL RLS protection                | Critical         |
-| `TS-FN-001`       | Exposed `SECURITY DEFINER` function is executable by Data API roles/PUBLIC                     | High             |
-| `TS-FN-002`       | Exposed `SECURITY DEFINER` function lacks a pinned safe `search_path`                          | High             |
-| `TS-STORAGE-001`  | Supabase Storage bucket visibility and `storage.objects` policy boundaries disagree            | High             |
-| `TS-PERF-001`     | Active RLS policy calls `auth.uid()` or `auth.jwt()` without scalar-SELECT wrapping            | Medium           |
-| `TS-PERF-002`     | RLS tenant column has no valid index with that column first                                    | Low              |
-| `TS-VIEW-001`     | Data API role can select a view that does not use invoker security                             | High             |
-| `TS-DYN-SELECT`   | Foreign identity selected owner rows                                                           | Critical         |
-| `TS-DYN-INSERT`   | Foreign identity inserted another tenant identifier                                            | Critical         |
-| `TS-DYN-UPDATE`   | Foreign identity updated/took over owner rows, or owner reassigned a row to another tenant     | Critical         |
-| `TS-DYN-DELETE`   | Foreign identity deleted owner rows                                                            | Critical         |
-| `TS-DYN-SUBQUERY` | Dual-organization membership control raised SQLSTATE `21000`                                   | High             |
+| Rule              | Meaning                                                                                                                                                          | Default severity |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `TS-RLS-001`      | Exposed table has RLS disabled                                                                                                                                   | Critical         |
+| `TS-RLS-002`      | Data API role has an operation grant without applicable policy                                                                                                   | High             |
+| `TS-RLS-003`      | Permissive policy has an omitted, unconditional, or auth-only non-tenant boundary                                                                                | High             |
+| `TS-RLS-004`      | Policy targets a role outside configured identities                                                                                                              | High             |
+| `TS-RLS-005`      | INSERT/UPDATE policy lacks an effective `WITH CHECK` boundary                                                                                                    | Medium           |
+| `TS-RLS-006`      | Connection role is superuser or has `BYPASSRLS`; effective dynamic role is separately verified                                                                   | Medium           |
+| `TS-RLS-007`      | Data API role inherits table ownership and bypasses RLS unless RLS is forced                                                                                     | Critical         |
+| `TS-RLS-008`      | Active RLS policy trusts user-editable `user_metadata` for authorization                                                                                         | High             |
+| `TS-RLS-009`      | Active RLS policy calls deprecated `auth.role()` or `auth.email()` helpers                                                                                       | Low              |
+| `TS-RLS-010`      | Data API role has `TRUNCATE`, which bypasses row-level security                                                                                                  | Critical/High    |
+| `TS-FT-001`       | Foreign table is exposed through the Data API without PostgreSQL RLS protection                                                                                  | Critical         |
+| `TS-FN-001`       | Exposed `SECURITY DEFINER` function is executable by Data API roles/PUBLIC                                                                                       | High             |
+| `TS-FN-002`       | Exposed `SECURITY DEFINER` function lacks a pinned safe `search_path`                                                                                            | High             |
+| `TS-STORAGE-001`  | Supabase Storage bucket visibility and `storage.objects` policy boundaries disagree                                                                              | High             |
+| `TS-PERF-001`     | Active RLS policy calls `auth.uid()` or `auth.jwt()` without scalar-SELECT wrapping                                                                              | Medium           |
+| `TS-PERF-002`     | RLS tenant column has no valid index with that column first                                                                                                      | Low              |
+| `TS-VIEW-001`     | Data API role can select a view that does not use invoker security                                                                                               | High             |
+| `TS-DYN-SELECT`   | Foreign identity selected owner rows                                                                                                                             | Critical         |
+| `TS-DYN-INSERT`   | Foreign identity inserted another tenant identifier                                                                                                              | Critical         |
+| `TS-DYN-UPDATE`   | Foreign identity updated/took over owner rows, or owner reassigned a row to another tenant                                                                       | Critical         |
+| `TS-DYN-DELETE`   | Foreign identity deleted owner rows                                                                                                                              | Critical         |
+| `TS-DYN-SUBQUERY` | A dynamic probe raised SQLSTATE `21000` (membership-policy cardinality violation); high confidence from a dual-organization control, medium from any other probe | High             |
 
 Only objects with effective `anon` or `authenticated` privileges and schema `USAGE` are treated as exposed. Effective table privileges include table-level and column-level grants inherited through group roles and `PUBLIC`. Policy findings require matching effective table privileges; inactive policy roles do not create Data API access. Function exposure checks likewise use effective `EXECUTE` privileges.
 

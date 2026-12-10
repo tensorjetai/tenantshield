@@ -42,12 +42,7 @@
       "grants": [
         {
           "role": "authenticated",
-          "privileges": ["select"]
-        },
-        {
-          "role": "api_worker",
-          "privileges": ["select", "truncate"],
-          "inheritedBy": ["authenticated"]
+          "privileges": ["select", "truncate"]
         }
       ],
       "policies": [

@@ -881,13 +881,8 @@ function truncatePrivilegeRule(ctx: StaticRuleContext): Finding[] {
   for (const table of ctx.snapshot.tables) {
     if (table.isForeign || !ctx.snapshot.schemas.includes(table.schema)) continue;
     for (const grant of table.grants) {
-      // wave-2b P3 rls G5: a grant to a role that anon/authenticated inherit is an
-      // effective Data API grant — TRUNCATE still bypasses RLS through it.
       if (
-        !(
-          ['public', 'anon', 'authenticated'].includes(grant.role) ||
-          (grant.inheritedBy ?? []).length > 0
-        ) ||
+        !['public', 'anon', 'authenticated'].includes(grant.role) ||
         !grant.privileges.includes('truncate')
       )
         continue;
@@ -1097,8 +1092,7 @@ function storagePolicyRule(ctx: StaticRuleContext): Finding[] {
     // for downloads at all; any SELECT-ish policy on a public bucket is the mismatch
     // this rule describes, whether scoped, presence-only, or unconditional.
     const publicRlsSelect = associated.some(
-      (policy) =>
-        policy.permissive && (policy.command === 'select' || policy.command === 'all'),
+      (policy) => policy.permissive && (policy.command === 'select' || policy.command === 'all'),
     );
     const unconditionalAny = associated.some(
       (policy) => policy.permissive && isStoragePolicyUnconditional(policy),
@@ -1455,14 +1449,10 @@ function definerViewRule(ctx: StaticRuleContext): Finding[] {
         ['select', 'insert', 'update', 'delete'].includes(privilege),
       );
       if (dataApi.length === 0) continue;
-      // wave-2d strict-review R2: a grant to a role the Data API roles inherit is an
-      // effective grant (same class as TS-RLS-010's inheritedBy).
-      for (const role of [grant.role, ...(grant.inheritedBy ?? [])]) {
-        if (!['public', 'anon', 'authenticated'].includes(role)) continue;
-        const set = grantsByRole.get(role) ?? new Set<string>();
-        dataApi.forEach((privilege) => set.add(privilege));
-        grantsByRole.set(role, set);
-      }
+      if (!['public', 'anon', 'authenticated'].includes(grant.role)) continue;
+      const set = grantsByRole.get(grant.role) ?? new Set<string>();
+      dataApi.forEach((privilege) => set.add(privilege));
+      grantsByRole.set(grant.role, set);
     }
     if (grantsByRole.size === 0) continue;
     if (ctx.resourceFor(view)?.public) {

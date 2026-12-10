@@ -6,14 +6,16 @@ Dynamic tests can use either deterministic SQL fixtures (`fixtures.mode: sql`) o
 
 Fixture SQL must deterministically create at least one visible row for both owner and foreign identities on resources testing SELECT, UPDATE, or DELETE. INSERT-only resources do not need visible control rows. Tenant values can come from JWT `claims`, `identities.<name>.tenants`, or resource-level `ownerTenantValue` and `foreignTenantValue` (supporting junction-table authorization where the tenant ID is not stored in the JWT). `primaryKey` supports both single-column and composite primary keys. Keep primary keys stable across runs.
 
-Recommended fixture pattern:
+Recommended fixture pattern (additive-first):
 
 ```sql
-truncate table public.invoices;
 insert into public.invoices (id, org_id) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  ('bbbbbbbb-0000-4000-8000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+  ('bbbbbbbb-0000-4000-8000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb')
+on conflict (id) do update set org_id = excluded.org_id;
 ```
+
+Keep fixtures additive-first: fixture setup COMMITs, so a destructive statement head (`DELETE`, `TRUNCATE`, `DROP`, `ALTER`, or `CREATE SUBSCRIPTION`) would permanently remove pre-existing rows and is refused; `INSERT ... ON CONFLICT` re-seeds deterministically instead.
 
 Setup executes once in a transaction through the disposable local database connection, which must have permission to create the fixture rows. TenantShield owns that transaction: fixture SQL containing `BEGIN`, `START TRANSACTION`, `COMMIT`, `END`, `ROLLBACK`, `ABORT`, `SAVEPOINT`, `RELEASE`, or prepared-transaction control is rejected before execution. `doctor` performs the same preflight. A setup error attempts rollback and returns a redacted diagnostic. Each authorization case runs in a separate transaction with statement/lock timeouts, a verified `anon` or `authenticated` role, a savepoint, and unconditional row rollback. Sequence values consumed by defaults or triggers are not reclaimed.
 

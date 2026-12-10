@@ -3,7 +3,7 @@
   "id": "FN-C3",
   "kind": "control",
   "rules": ["TS-FN-001", "TS-FN-002"],
-  "description": "SECURITY DEFINER function callable by PUBLIC with a safe pin (pg_catalog, pg_temp). TS-FN-001 must fire (exposed definer); TS-FN-002 must stay quiet.",
+  "description": "SECURITY DEFINER function callable by PUBLIC with a safe pin (unquoted pg_catalog only; pg_temp left the allowlist in wave-2b P3/fn-GAP-2). TS-FN-001 must fire (exposed definer); TS-FN-002 must stay quiet.",
   "files": {
     "schema": "fixture.sql",
     "snapshot": "snapshot.json",

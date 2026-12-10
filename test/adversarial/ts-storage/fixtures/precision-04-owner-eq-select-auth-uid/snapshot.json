@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "database": {
+    "name": "ts_fixture",
+    "serverVersion": "16.0",
+    "currentRole": "postgres",
+    "isSuperuser": true,
+    "canBypassRls": true
+  },
+  "schemas": ["storage"],
+  "tables": [
+    {
+      "schema": "storage",
+      "name": "objects",
+      "rlsEnabled": true,
+      "rlsForced": false,
+      "columns": [
+        {
+          "name": "id",
+          "dataType": "uuid",
+          "ordinal": 1
+        },
+        {
+          "name": "bucket_id",
+          "dataType": "text",
+          "ordinal": 2
+        },
+        {
+          "name": "name",
+          "dataType": "text",
+          "ordinal": 3
+        },
+        {
+          "name": "owner",
+          "dataType": "uuid",
+          "ordinal": 4
+        }
+      ],
+      "primaryKey": ["id"],
+      "foreignKeys": [],
+      "grants": [
+        {
+          "role": "anon",
+          "privileges": ["select"]
+        },
+        {
+          "role": "authenticated",
+          "privileges": ["select", "insert", "update", "delete"]
+        }
+      ],
+      "policies": [
+        {
+          "name": "owner_only",
+          "command": "select",
+          "permissive": true,
+          "roles": ["authenticated"],
+          "usingExpression": "bucket_id = 'documents' AND owner = (select auth.uid())",
+          "checkExpression": null
+        }
+      ]
+    }
+  ],
+  "views": [],
+  "functions": [],
+  "storageBuckets": [
+    {
+      "id": "documents",
+      "name": "documents",
+      "isPublic": false
+    }
+  ]
+}

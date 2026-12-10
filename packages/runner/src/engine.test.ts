@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogSnapshot } from '@tenantshield/catalog';
 import type { TenantShieldConfig } from '@tenantshield/config';
 import {
-  FixtureSetupError,
   IdentityVerificationError,
   runDynamicTests,
   synthesizeFixturesInTransaction,
@@ -578,7 +577,7 @@ describe('dynamic CRUD engine', () => {
     });
   });
 
-  it('rejects controls that resolve to the same canonical database tenant', async () => {
+  it('degrades per resource when controls resolve to the same canonical database tenant', async () => {
     const equivalentClaims: TenantShieldConfig = {
       ...config,
       identities: {
@@ -612,12 +611,14 @@ describe('dynamic CRUD engine', () => {
       }
       return original(sql, values);
     };
-    await expect(runDynamicTests(client, equivalentClaims, snapshot)).rejects.toThrow(
-      /same database tenant/i,
-    );
+    const degraded = await runDynamicTests(client, equivalentClaims, snapshot);
+    expect(degraded.complete).toBe(false);
+    expect(degraded.cases).toEqual([]);
+    expect(degraded.findings).toEqual([]);
+    expect(degraded.warnings.join(' ')).toMatch(/same database tenant/i);
   });
 
-  it('rejects equivalent integer tenants before INSERT-only cases', async () => {
+  it('degrades per resource for equivalent integer tenants before INSERT-only cases', async () => {
     const equivalentClaims: TenantShieldConfig = {
       ...config,
       identities: {
@@ -637,9 +638,10 @@ describe('dynamic CRUD engine', () => {
         ),
       })),
     };
-    await expect(
-      runDynamicTests(new FakeRlsClient(), equivalentClaims, integerSnapshot),
-    ).rejects.toThrow(/same database tenant/i);
+    const degraded = await runDynamicTests(new FakeRlsClient(), equivalentClaims, integerSnapshot);
+    expect(degraded.complete).toBe(false);
+    expect(degraded.cases).toEqual([]);
+    expect(degraded.warnings.join(' ')).toMatch(/same database tenant/i);
   });
 
   it('supports configured composite primary keys', async () => {
@@ -699,7 +701,52 @@ describe('dynamic CRUD engine', () => {
       expect.objectContaining({ ruleId: 'TS-DYN-SUBQUERY', severity: 'high' }),
     ]);
     expect(result.cases).toContainEqual(
-      expect.objectContaining({ scenario: 'dual-membership-cardinality', status: 'error' }),
+      expect.objectContaining({
+        scenario: 'dual-membership',
+        status: 'error',
+        cardinalityViolation: true,
+      }),
+    );
+    const finding = result.findings[0]!;
+    expect(finding.confidence).toBe('high');
+    expect(finding.observed).toContain('dual-organization');
+  });
+
+  it('reports SQLSTATE 21000 from a non-dual probe at medium confidence with the probe named', async () => {
+    class CrossCardinalityClient extends FakeRlsClient {
+      private currentSubject = '';
+      override query(sql: string, values: readonly unknown[] = []): Promise<DynamicSqlResult> {
+        if (sql.includes("set_config('request.jwt.claims'")) {
+          this.currentSubject = String(
+            (JSON.parse(String(values[0])) as Record<string, unknown>)['sub'],
+          );
+        }
+        if (sql.includes('tenantshield_select') && this.currentSubject === bobId) {
+          return Promise.reject(
+            Object.assign(new Error('multiple rows from scalar subquery'), { code: '21000' }),
+          );
+        }
+        return super.query(sql, values);
+      }
+    }
+    const selectConfig: TenantShieldConfig = {
+      ...config,
+      resources: { invoices: { ...config.resources['invoices']!, testOperations: ['select'] } },
+    };
+    const result = await runDynamicTests(new CrossCardinalityClient(), selectConfig, snapshot);
+    expect(result.complete).toBe(false);
+    expect(result.findings).toEqual([
+      expect.objectContaining({
+        ruleId: 'TS-DYN-SUBQUERY',
+        severity: 'high',
+        confidence: 'medium',
+      }),
+    ]);
+    const finding = result.findings[0]!;
+    expect(finding.observed).not.toContain('dual-organization');
+    expect(finding.observed).toContain('bob');
+    expect(result.cases).toContainEqual(
+      expect.objectContaining({ status: 'error', cardinalityViolation: true }),
     );
   });
 
@@ -715,14 +762,10 @@ describe('dynamic CRUD engine', () => {
       return original(sql, values);
     };
 
-    let thrown: unknown;
-    try {
-      await runDynamicTests(broken, config, snapshot);
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(FixtureSetupError);
-    expect(String(thrown)).not.toContain(aliceTenant);
+    const degraded = await runDynamicTests(broken, config, snapshot);
+    expect(degraded.complete).toBe(false);
+    expect(degraded.warnings.join(' ')).not.toContain(aliceTenant);
+    expect(degraded.warnings.join(' ')).toMatch(/redacted/i);
   });
 
   it('keeps resources sequential by default and overlaps them with maxConcurrentResources', async () => {

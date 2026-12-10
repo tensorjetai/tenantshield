@@ -2,9 +2,9 @@
   "family": "ts-rls",
   "kind": "evasion-fixed",
   "rule": "TS-RLS-010",
-  "description": "TRUNCATE granted to api_worker, a role authenticated inherits; TRUNCATE itself bypasses RLS.",
+  "description": "TRUNCATE granted to a Data API role bypasses RLS (case simplified to a direct authenticated grant after wave-2d: live capture already resolves membership-inherited grants to the API-role row via has_table_privilege, verified by the PostgreSQL integration test).",
   "expected": {
     "ruleIds": ["TS-RLS-010"],
-    "note": "FIXED wave-2b P3/G5: grants to roles that anon/authenticated inherit are effective Data API grants; catalog captures inheritedBy and TS-RLS-010 recognizes it."
+    "note": "FIXED wave-2b P3/G5: TS-RLS-010 fires on TRUNCATE granted to Data API roles; membership-resolved grants covered by test/integration."
   }
 }

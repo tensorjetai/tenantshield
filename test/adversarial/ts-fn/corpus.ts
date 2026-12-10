@@ -76,3 +76,53 @@ export function loadCaseMeta(slug: string): CaseMeta {
 export function readFixtureSql(slug: string): string {
   return readFileSync(join(CASES_DIR, slug, 'fixture.sql'), 'utf8');
 }
+
+export type FixtureFunctionPin = {
+  /** Schema from the (possibly qualified) CREATE FUNCTION name; null when unqualified. */
+  schema: string | null;
+  name: string;
+  /** search_path elements exactly as spelled in the fixture, or null when the function pins nothing. */
+  searchPath: string[] | null;
+};
+
+/**
+ * Parses `CREATE FUNCTION ... SET search_path = <value>` pins out of a fixture so the
+ * drift guard can compare them against the snapshot's proconfig capture.
+ */
+export function parseFixtureSearchPaths(sql: string): FixtureFunctionPin[] {
+  const pins: FixtureFunctionPin[] = [];
+  const head = /CREATE\s+FUNCTION\s+(?:(?:"[^"]+"|[\w$]+)\s*\.\s*)?(?:"[^"]+"|[\w$]+)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = head.exec(sql)) !== null) {
+    const qualified = match[0].replace(/^CREATE\s+FUNCTION\s+/i, '').trim();
+    const parts = qualified.split('.');
+    const name = (parts[parts.length - 1] ?? '').trim();
+    const schema = parts.length > 1 ? parts.slice(0, -1).join('.').trim() : null;
+    const rest = sql.slice(match.index + match[0].length);
+    const bodyStart = rest.search(/\bAS\s+\$/i);
+    const header = bodyStart === -1 ? rest : rest.slice(0, bodyStart);
+    const pin = header.match(/SET\s+search_path\s*=\s*([^\n;]+)/i);
+    pins.push({
+      schema,
+      name,
+      searchPath: pin?.[1]
+        ? pin[1]
+            .split(',')
+            .map((element) => element.trim())
+            .filter(Boolean)
+        : null,
+    });
+  }
+  return pins;
+}
+
+/** The search_path elements a snapshot function's proconfig declares, or null when unpinned. */
+export function snapshotSearchPath(proconfig: string[] | undefined): string[] | null {
+  const entry = proconfig?.find((candidate) => /^search_path\s*=/i.test(candidate));
+  if (!entry) return null;
+  return entry
+    .slice(entry.indexOf('=') + 1)
+    .split(',')
+    .map((element) => element.trim())
+    .filter(Boolean);
+}

@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "precision",
+  "description": "Secure: private bucket with the canonical owner binding <column> = (select auth.uid()) — identity compared against a row column reference. isStorageIdentityBinding must treat this as a real binding; no TS-STORAGE-001 finding may be produced."
+}

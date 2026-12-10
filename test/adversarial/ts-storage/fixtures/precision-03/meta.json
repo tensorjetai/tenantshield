@@ -1,7 +1,7 @@
 {
   "family": "TS-STORAGE",
   "kind": "evasion-fixed",
-  "description": "Secure: private bucket with JWT-claim tenant binding on both sides of the comparison.",
+  "description": "RECLASSIFIED (was labelled secure): private bucket comparing auth.jwt() against current_setting('request.jwt.claims') — both sides read the same request JWT, a self-identity tautology that binds no row, so TS-STORAGE-001 must fire.",
   "expected": {
     "ruleIds": ["TS-STORAGE-001"],
     "note": "RECLASSIFIED 2026-12-09: originally labelled secure, but auth.jwt() and current_setting(request.jwt.claims) read the same request JWT \u2014 the comparison is a tautology and binds no row. Now correctly flagged; see GAP-REPORT."
