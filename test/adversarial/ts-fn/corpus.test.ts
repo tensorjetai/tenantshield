@@ -28,7 +28,7 @@ import {
   sortFindings,
   type CaseMeta,
   type FnFinding,
-} from './corpus';
+} from './corpus.js';
 
 interface LoadedCase {
   meta: CaseMeta;
@@ -38,7 +38,7 @@ interface LoadedCase {
 async function loadCases(): Promise<LoadedCase[]> {
   const slugs = await loadCaseDirs();
   if (slugs.length === 0) throw new Error('no cases discovered under test/adversarial/ts-fn/cases');
-  return slugs.map((slug) => ({ meta: loadCaseMeta(slug), dir: resolve(import.meta.dirname, 'cases', slug) }));
+  return slugs.map((slug: string) => ({ meta: loadCaseMeta(slug), dir: resolve(import.meta.dirname, 'cases', slug) }));
 }
 
 async function loadFixture(
@@ -91,17 +91,18 @@ describe('TS-FN adversarial corpus', () => {
       expect(actual).toEqual(meta.assert.findings);
     });
 
-    if (meta.gap && meta.want) {
-      it(`${meta.id} gap is still open (${meta.gap.class})`, async () => {
+    const { gap: openGap, want: openWant } = meta;
+    if (openGap && openWant) {
+      it(`${meta.id} gap is still open (${openGap.class})`, async () => {
         const { snapshot, config } = await loadFixture(dir, meta);
         const actual = tsFnFindings(snapshot, config);
-        const want = sortFindings(meta.want.findings);
+        const want = sortFindings(openWant.findings);
         const closed =
           actual.length === want.length &&
           actual.every((finding, index) => JSON.stringify(finding) === JSON.stringify(want[index]));
         if (closed) {
           throw new Error(
-            `GAP CLOSED for ${meta.id}: ${meta.gap.desiredBehavior}. ` +
+            `GAP CLOSED for ${meta.id}: ${openGap.desiredBehavior}. ` +
               `Promote ${slug} from evasion to control and update GAP-REPORT.md.`,
           );
         }

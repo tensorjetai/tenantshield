@@ -27,7 +27,7 @@ const FAMILY = 'ts-ft';
 const RULE_ID = 'TS-FT-001';
 const CASE_ROOT = resolve(import.meta.dirname, 'cases');
 
-type FtFinding = { table: string; role: string | null };
+type FtFinding = { table: string | undefined; role: string | null };
 
 interface CaseMeta {
   family: string;
@@ -54,7 +54,7 @@ interface LoadedCase {
 }
 
 function byTable(a: FtFinding, b: FtFinding): number {
-  return a.table.localeCompare(b.table) || (a.role ?? '').localeCompare(b.role ?? '');
+  return (a.table ?? '').localeCompare(b.table ?? '') || (a.role ?? '').localeCompare(b.role ?? '');
 }
 
 async function loadCases(): Promise<LoadedCase[]> {
@@ -127,16 +127,17 @@ describe('TS-FT adversarial corpus', () => {
       expect(actual).toEqual(meta.assert.findings);
     });
 
-    if (meta.gap && meta.want) {
-      it(`${meta.id} gap is still open (${meta.gap.class})`, async () => {
+    const { gap: openGap, want: openWant } = meta;
+    if (openGap && openWant) {
+      it(`${meta.id} gap is still open (${openGap.class})`, async () => {
         const { snapshot, config } = await loadFixture(dir, meta);
         const actual = ftFindings(snapshot, config);
         const closed =
-          actual.length === meta.want.findings.length &&
-          actual.every((finding, index) => JSON.stringify(finding) === JSON.stringify(meta.want!.findings.sort(byTable)[index]));
+          actual.length === openWant.findings.length &&
+          actual.every((finding, index) => JSON.stringify(finding) === JSON.stringify(openWant.findings.sort(byTable)[index]));
         if (closed) {
           throw new Error(
-            `GAP CLOSED for ${meta.id}: ${meta.gap.desiredBehavior}. ` +
+            `GAP CLOSED for ${meta.id}: ${openGap.desiredBehavior}. ` +
               `Promote ${slug} from evasion to control and update GAP-REPORT.md.`,
           );
         }

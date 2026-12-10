@@ -47,7 +47,7 @@ export type FixtureFacts = { tables: FixtureTable[] };
 
 export type CaseMeta = {
   family: 'ts-rls';
-  kind: 'control' | 'evasion' | 'precision';
+  kind: 'control' | 'evasion' | 'precision' | 'evasion-fixed';
   description: string;
   rule: string;
   expected: {

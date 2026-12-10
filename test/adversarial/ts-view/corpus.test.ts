@@ -90,7 +90,7 @@ function viewFindings(snapshot: CatalogSnapshot, config: TenantShieldConfig) {
   return runStaticRules(snapshot, config)
     .filter((finding) => finding.ruleId === RULE_ID)
     .map((finding) => ({ ruleId: finding.ruleId, view: finding.table, role: finding.role }))
-    .sort((a, b) => a.view.localeCompare(b.view) || (a.role ?? '').localeCompare(b.role ?? ''));
+    .sort((a, b) => (a.view ?? '').localeCompare(b.view ?? '') || (a.role ?? '').localeCompare(b.role ?? ''));
 }
 
 function matches(actual: ReturnType<typeof viewFindings>, expected: Expectation): boolean {
@@ -143,7 +143,7 @@ describe('TS-VIEW adversarial corpus', () => {
         const actual = viewFindings(snapshot, config);
         if (meta.want && matches(actual, meta.want)) {
           throw new Error(
-            `GAP CLOSED for ${meta.id}: ${meta.gap.desiredBehavior}. ` +
+            `GAP CLOSED for ${meta.id}: ${meta.gap?.desiredBehavior ?? 'see GAP-REPORT'}. ` +
               `Promote ${dir.slice(dir.lastIndexOf('/') + 1)} from evasion to control and update GAP-REPORT.md.`,
           );
         }
