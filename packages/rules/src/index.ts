@@ -609,7 +609,10 @@ function missingPolicyFindings(table: CatalogTable): Finding[] {
  * the configured tenant column while never binding that column. Both leave tenant rows
  * reachable despite looking conditional, so TS-RLS-003 must not stay silent on them.
  */
-function bindsWrongTenantColumn(expression: string, tenantColumn: string): boolean {
+function scanTenantBindings(
+  expression: string,
+  tenantColumn: string,
+): { bindsTenant: boolean; bindsOther: boolean } {
   const normalized = expression.trim().toLowerCase().replaceAll(/\s+/g, ' ');
   const terms = splitTopLevel(stripOuterParens(normalized), /\band\b/);
   let bindsTenant = false;
@@ -631,7 +634,7 @@ function bindsWrongTenantColumn(expression: string, tenantColumn: string): boole
       else bindsOther = true;
     }
   }
-  return bindsOther && !bindsTenant;
+  return { bindsTenant, bindsOther };
 }
 
 function hasUnverifiedBoundary(
@@ -641,11 +644,25 @@ function hasUnverifiedBoundary(
   const expressions = [policy.usingExpression, policy.checkExpression].filter(
     (value): value is string => Boolean(value),
   );
-  for (const expression of expressions) {
-    if (GUC_OUTSIDE_REQUEST.test(expression)) return true;
-    if (tenantColumn && bindsWrongTenantColumn(expression, tenantColumn)) return true;
+  // wave-2d strict-review R1: binding state is PER POLICY, not per expression — a USING
+  // that binds the tenant column plus a CHECK that binds another column is not "wrong
+  // column" (the tenant binding protects reads), and an app GUC next to a real tenant
+  // binding is a feature flag, not the boundary itself.
+  let bindsTenant = false;
+  let bindsOther = false;
+  if (tenantColumn) {
+    for (const expression of expressions) {
+      const scanned = scanTenantBindings(expression, tenantColumn);
+      bindsTenant = bindsTenant || scanned.bindsTenant;
+      bindsOther = bindsOther || scanned.bindsOther;
+    }
   }
-  return false;
+  if (!bindsTenant) {
+    for (const expression of expressions) {
+      if (GUC_OUTSIDE_REQUEST.test(expression)) return true;
+    }
+  }
+  return bindsOther && !bindsTenant;
 }
 
 function unconditionalPolicyFindings(table: CatalogTable, tenantColumn?: string): Finding[] {
@@ -918,7 +935,12 @@ function securityDefinerSearchPathRule(ctx: StaticRuleContext): Finding[] {
       const rawValue = setting.slice(setting.indexOf('=') + 1).trim();
       const schemas = rawValue
         .split(',')
-        .map((schema) => schema.trim())
+        .map((schema) => {
+          const trimmed = schema.trim();
+          // Quoted elements keep their case verbatim; unquoted elements fold to lowercase
+          // (PG identifier rules), so "pg_catalog" is safe while "Pg_Catalog" is not.
+          return /^"[^"]*"$/.test(trimmed) ? trimmed.slice(1, -1) : trimmed.toLowerCase();
+        })
         .filter(Boolean);
       return !(
         schemas.length > 0 &&
@@ -1075,7 +1097,8 @@ function storagePolicyRule(ctx: StaticRuleContext): Finding[] {
     // for downloads at all; any SELECT-ish policy on a public bucket is the mismatch
     // this rule describes, whether scoped, presence-only, or unconditional.
     const publicRlsSelect = associated.some(
-      (policy) => policy.command === 'select' || policy.command === 'all',
+      (policy) =>
+        policy.permissive && (policy.command === 'select' || policy.command === 'all'),
     );
     const unconditionalAny = associated.some(
       (policy) => policy.permissive && isStoragePolicyUnconditional(policy),
@@ -1428,14 +1451,18 @@ function definerViewRule(ctx: StaticRuleContext): Finding[] {
     // catalog now captures it (the old schema filter hid the blind spot entirely).
     const grantsByRole = new Map<string, Set<string>>();
     for (const grant of view.grants) {
-      if (!['public', 'anon', 'authenticated'].includes(grant.role)) continue;
       const dataApi = grant.privileges.filter((privilege) =>
         ['select', 'insert', 'update', 'delete'].includes(privilege),
       );
       if (dataApi.length === 0) continue;
-      const set = grantsByRole.get(grant.role) ?? new Set<string>();
-      dataApi.forEach((privilege) => set.add(privilege));
-      grantsByRole.set(grant.role, set);
+      // wave-2d strict-review R2: a grant to a role the Data API roles inherit is an
+      // effective grant (same class as TS-RLS-010's inheritedBy).
+      for (const role of [grant.role, ...(grant.inheritedBy ?? [])]) {
+        if (!['public', 'anon', 'authenticated'].includes(role)) continue;
+        const set = grantsByRole.get(role) ?? new Set<string>();
+        dataApi.forEach((privilege) => set.add(privilege));
+        grantsByRole.set(role, set);
+      }
     }
     if (grantsByRole.size === 0) continue;
     if (ctx.resourceFor(view)?.public) {
@@ -1455,8 +1482,7 @@ function securityDefinerRule(ctx: StaticRuleContext): Finding[] {
       (fn) =>
         ctx.snapshot.schemas.includes(fn.schema) &&
         fn.securityDefiner &&
-        (!fn.isTrigger ||
-          fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role))) &&
+        !fn.isTrigger &&
         fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role)),
     )
     .map((fn) => securityDefinerFinding(fn));

@@ -2,7 +2,10 @@
   "family": "ts-fn",
   "id": "FN-E6",
   "kind": "evasion-fixed",
-  "rules": ["TS-FN-001", "TS-FN-002"],
+  "rules": [
+    "TS-FN-001",
+    "TS-FN-002"
+  ],
   "description": "SECURITY DEFINER trigger function with EXECUTE granted to anon; anon holds TRIGGER on an exposed table and can fire the definer body. Both rules skip isTrigger functions.",
   "files": {
     "schema": "fixture.sql",
@@ -12,17 +15,16 @@
   "assert": {
     "findings": [
       {
-        "ruleId": "TS-FN-001",
-        "function": "tg_audit()"
-      },
-      {
         "ruleId": "TS-FN-002",
         "function": "tg_audit()"
       }
-    ]
+    ],
+    "note": "FIXED wave-2b P3/fn-GAP-6 via wave-2d R1-M3: definer trigger with unpinned search_path fires TS-FN-002; TS-FN-001 excludes triggers (write-path risk is search_path, not execute exposure)."
   },
   "expected": {
-    "ruleIds": ["TS-FN-002"],
-    "note": "FIXED wave-2b P3/fn-GAP-6: definer trigger functions granted to Data API roles are in scope."
+    "ruleIds": [
+      "TS-FN-002"
+    ],
+    "note": "FIXED wave-2b P3/fn-GAP-6 via wave-2d R1-M3: definer trigger with unpinned search_path fires TS-FN-002; TS-FN-001 excludes triggers (write-path risk is search_path, not execute exposure)."
   }
 }

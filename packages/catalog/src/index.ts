@@ -445,11 +445,16 @@ async function readCatalogSnapshot(
   const databaseResult = await client.query(DATABASE_QUERY);
   const tablesResult = await client.query(TABLES_QUERY, tableSchemaValues);
   const viewsResult = await client.query(VIEWS_QUERY, exposedSchemaValues);
+  // wave-2d strict-review R2-C: VIEWS_QUERY captures views in anon/authenticated-usable
+  // unexposed schemas; without extending the grant schema set, GRANTS_QUERY can never
+  // attach rows to them and the view rule silences genuinely reachable views.
+  const viewSchemas = new Set(viewsResult.rows.map((row) => String(row['schema_name'])));
+  const grantSchemaValues = [[...new Set([...capturedSchemas, ...viewSchemas])]];
   const columnsResult = await client.query(COLUMNS_QUERY, tableSchemaValues);
   const primaryKeysResult = await client.query(PRIMARY_KEYS_QUERY, tableSchemaValues);
   const indexesResult = await client.query(INDEXES_QUERY, schemaValues);
   const foreignKeysResult = await client.query(FOREIGN_KEYS_QUERY, tableSchemaValues);
-  const grantsResult = await client.query(GRANTS_QUERY, schemaValues);
+  const grantsResult = await client.query(GRANTS_QUERY, grantSchemaValues);
   const policiesResult = await client.query(POLICIES_QUERY, schemaValues);
   const policyReferencesResult = await client.query(POLICY_REFERENCES_QUERY, schemaValues);
   const functionsResult = await client.query(FUNCTIONS_QUERY, exposedSchemaValues);

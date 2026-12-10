@@ -132,11 +132,14 @@ describe('static rule pack', () => {
     expect(findings.map((item) => item.ruleId)).toContain('TS-RLS-010');
     expect(findings.map((item) => item.ruleId)).toContain('TS-FN-002');
     expect(findings.map((item) => item.ruleId)).toContain('TS-PERF-002');
-    // wave-2b P3 fn GAP-6: a definer trigger function whose execute roles include a
-    // Data API role is directly executable (and fireable on any write), so TS-FN-001
-    // must flag it; the old blanket isTrigger exclusion hid exactly this shape.
-    expect(findings).toContainEqual(
+    // wave-2d strict-review R1-M3: a definer trigger function is NOT an "exposed
+    // SECURITY DEFINER function" (TS-FN-001) — its write-path risk is the search_path
+    // (TS-FN-002), which fires here because trigger_fn pins nothing.
+    expect(findings).not.toContainEqual(
       expect.objectContaining({ ruleId: 'TS-FN-001', function: 'trigger_fn()' }),
+    );
+    expect(findings).toContainEqual(
+      expect.objectContaining({ ruleId: 'TS-FN-002', function: 'trigger_fn()' }),
     );
   });
 
