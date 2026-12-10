@@ -54,7 +54,12 @@ const cases = loadCases();
 
 describe('TS-STORAGE adversarial corpus', () => {
   it('discovers a full corpus (>=4 control, >=6 evasion, >=2 precision)', () => {
-    const byKind = { control: 0, evasion: 0, precision: 0 }; // evasion bucket includes evasion-fixed
+    const byKind: Record<'control' | 'evasion' | 'evasion-fixed' | 'precision', number> = {
+      control: 0,
+      evasion: 0,
+      'evasion-fixed': 0,
+      precision: 0,
+    };
     for (const c of cases) {
       expect(c.meta.family, `${c.name} family`).toBe('TS-STORAGE');
       byKind[c.meta.kind] += 1;
