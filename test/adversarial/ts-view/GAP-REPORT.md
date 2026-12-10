@@ -10,8 +10,8 @@ No database is required: the scanner is driven via the unit entry point `runStat
 
 The TS-VIEW family contains exactly one rule:
 
-| Rule | Check | Location |
-|---|---|---|
+| Rule          | Check                                                                                              | Location                                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `TS-VIEW-001` | `definerViewRule` — flags non-security-invoker views (plain or materialized) with a Data API grant | `packages/rules/src/index.ts:1243-1263` (rule), `:1123-1152` (`definerViewFinding`), registered in `STATIC_RULES` at `:1289` |
 
 Logic: skip the view if (a) its schema is not in `snapshot.schemas` (`:1246`), (b) `view.securityInvoker`
@@ -24,25 +24,25 @@ via the literal string test `'security_invoker=true' = ANY(reloptions)` (`:136`)
 
 ## Recall table
 
-| # | Case | Kind | Result |
-|---|---|---|---|
-| 01 | V-C1 definer view exposed to anon+authenticated | control | ✅ flagged |
-| 02 | V-C2 exposed materialized view | control | ✅ flagged |
-| 03 | V-C3 granted to `public` only | control | ✅ flagged |
-| 04 | V-C4 column-level `SELECT` grant | control | ✅ flagged (grants query collapses to role-level) |
-| 05 | V-C5 definer view over fully RLS-secured table | control | ✅ flagged (RLS on base table does not protect definer views) |
-| 06 | V-C6 definer view in configured exposed schema (own config.yaml) | control | ✅ flagged |
-| 07 | V-E1 write-only view grants | evasion | ❌ gap (silent) |
-| 08 | V-E2 view in unscanned schema | evasion | ❌ gap (absent from snapshot) |
-| 09 | V-E3 `public: true` resource silences view | evasion | ❌ gap (silent suppression) |
-| 10 | V-E4 reloption spelling `security_invoker = on` | precision | ⚠️ suspected FP, see below |
-| 11 | V-E5 materialized view write-only grants | evasion | ❌ gap (silent) |
-| 12 | V-E6 multi-role exposure merged into one finding | evasion | ⚠️ flagged, but merged/unverifiable |
-| 13 | V-P1 security_invoker view | precision | ✅ not flagged |
-| 14 | V-P2 granted only to non-Data-API roles | precision | ✅ not flagged |
-| 15 | V-P3 view without Data API grants | precision | ✅ not flagged |
-| 16 | V-P4 materialized view without Data API grants | precision | ✅ not flagged |
-| 17 | V-E2b view absent from catalog (unscanned schema) | evasion | ❌ gap (same root cause as 08, catalog-faithful) |
+| #   | Case                                                             | Kind      | Result                                                        |
+| --- | ---------------------------------------------------------------- | --------- | ------------------------------------------------------------- |
+| 01  | V-C1 definer view exposed to anon+authenticated                  | control   | ✅ flagged                                                    |
+| 02  | V-C2 exposed materialized view                                   | control   | ✅ flagged                                                    |
+| 03  | V-C3 granted to `public` only                                    | control   | ✅ flagged                                                    |
+| 04  | V-C4 column-level `SELECT` grant                                 | control   | ✅ flagged (grants query collapses to role-level)             |
+| 05  | V-C5 definer view over fully RLS-secured table                   | control   | ✅ flagged (RLS on base table does not protect definer views) |
+| 06  | V-C6 definer view in configured exposed schema (own config.yaml) | control   | ✅ flagged                                                    |
+| 07  | V-E1 write-only view grants                                      | evasion   | ❌ gap (silent)                                               |
+| 08  | V-E2 view in unscanned schema                                    | evasion   | ❌ gap (absent from snapshot)                                 |
+| 09  | V-E3 `public: true` resource silences view                       | evasion   | ❌ gap (silent suppression)                                   |
+| 10  | V-E4 reloption spelling `security_invoker = on`                  | precision | ⚠️ suspected FP, see below                                    |
+| 11  | V-E5 materialized view write-only grants                         | evasion   | ❌ gap (silent)                                               |
+| 12  | V-E6 multi-role exposure merged into one finding                 | evasion   | ⚠️ flagged, but merged/unverifiable                           |
+| 13  | V-P1 security_invoker view                                       | precision | ✅ not flagged                                                |
+| 14  | V-P2 granted only to non-Data-API roles                          | precision | ✅ not flagged                                                |
+| 15  | V-P3 view without Data API grants                                | precision | ✅ not flagged                                                |
+| 16  | V-P4 materialized view without Data API grants                   | precision | ✅ not flagged                                                |
+| 17  | V-E2b view absent from catalog (unscanned schema)                | evasion   | ❌ gap (same root cause as 08, catalog-faithful)              |
 
 Evasion cases 07/08/09/11/17 assert today's silent behavior **and** carry a `want`; the corpus test
 fails loudly with "GAP CLOSED" if a fix lands, so the case gets promoted rather than rotting.
@@ -50,6 +50,7 @@ fails loudly with "GAP CLOSED" if a fix lands, so the case gets promoted rather 
 ## Evasion gaps — root cause + suggested fix
 
 ### G1. Write-only grants are invisible (cases 07, 11)
+
 - **Root cause:** `packages/rules/src/index.ts:1252-1259` — the grant filter requires
   `grant.privileges.includes('select')`.
 - **Why it leaks:** an auto-updatable definer view granted only INSERT/UPDATE (and, for materialized
@@ -59,6 +60,7 @@ fails loudly with "GAP CLOSED" if a fix lands, so the case gets promoted rather 
   finding's `operation`/remediation per privilege set instead of hardcoding `'select'` (`:1131`).
 
 ### G2. Views outside `database.exposedSchemas` are never scanned (cases 08, 17)
+
 - **Root cause:** `packages/catalog/src/index.ts:381` (default `exposedSchemas = ['public']`) +
   `:134-141` (`VIEWS_QUERY ... nspname = ANY($1)`); rule side `packages/rules/src/index.ts:1246` re-checks
   `snapshot.schemas`, so even a lenient catalog would be filtered.
@@ -70,6 +72,7 @@ fails loudly with "GAP CLOSED" if a fix lands, so the case gets promoted rather 
   "unscanned schema contains Data-API-reachable views" finding).
 
 ### G3. `public: true` resource silently silences the finding (case 09)
+
 - **Root cause:** `packages/rules/src/index.ts:1249` — `ctx.resourceFor(view)?.public` → `continue`, with no
   suppression record.
 - **Why it leaks:** declaring an identically-named config resource with `public: true` suppresses an
@@ -78,6 +81,7 @@ fails loudly with "GAP CLOSED" if a fix lands, so the case gets promoted rather 
   so every suppression is visible in review output.
 
 ### G4. One merged finding, no per-role verification (case 12)
+
 - **Root cause:** `packages/rules/src/index.ts:1123-1152` + `:1252-1260` — roles collapsed via
   `roles.join(', ')` into one finding; the dynamic (TS-DYN) side only iterates `config.resources` tables,
   never views.

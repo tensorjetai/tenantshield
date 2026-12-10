@@ -73,16 +73,17 @@ async function loadCases(): Promise<LoadedCase[]> {
   return loaded;
 }
 
-async function loadFixture(caseRoot: string, meta: CaseMeta): Promise<{ snapshot: CatalogSnapshot; config: TenantShieldConfig }> {
+async function loadFixture(
+  caseRoot: string,
+  meta: CaseMeta,
+): Promise<{ snapshot: CatalogSnapshot; config: TenantShieldConfig }> {
   const snapshotPath = resolve(caseRoot, meta.files.snapshot);
   // Validate against the real catalog schema: a hand-written snapshot that drifts from
   // CatalogSnapshot must fail loudly instead of quietly exercising a different shape.
   const snapshot = catalogSnapshotSchema.parse(
     JSON.parse(await readFile(snapshotPath, 'utf8')),
   ) as CatalogSnapshot;
-  const config = parseConfigYaml(
-    await readFile(resolve(caseRoot, meta.files.config), 'utf8'),
-  );
+  const config = parseConfigYaml(await readFile(resolve(caseRoot, meta.files.config), 'utf8'));
   return { snapshot, config };
 }
 
@@ -90,22 +91,33 @@ function viewFindings(snapshot: CatalogSnapshot, config: TenantShieldConfig) {
   return runStaticRules(snapshot, config)
     .filter((finding) => finding.ruleId === RULE_ID)
     .map((finding) => ({ ruleId: finding.ruleId, view: finding.table, role: finding.role }))
-    .sort((a, b) => (a.view ?? '').localeCompare(b.view ?? '') || (a.role ?? '').localeCompare(b.role ?? ''));
+    .sort(
+      (a, b) =>
+        (a.view ?? '').localeCompare(b.view ?? '') || (a.role ?? '').localeCompare(b.role ?? ''),
+    );
 }
 
 function matches(actual: ReturnType<typeof viewFindings>, expected: Expectation): boolean {
   if (actual.length !== expected.ruleIds.length) return false;
   if (expected.count !== undefined && actual.length !== expected.count) return false;
-  if (expected.views && JSON.stringify([...new Set(actual.map((f) => f.view))].sort()) !== JSON.stringify([...expected.views].sort())) {
+  if (
+    expected.views &&
+    JSON.stringify([...new Set(actual.map((f) => f.view))].sort()) !==
+      JSON.stringify([...expected.views].sort())
+  ) {
     return false;
   }
-  return JSON.stringify(actual.map((f) => f.ruleId)) === JSON.stringify([...expected.ruleIds].sort());
+  return (
+    JSON.stringify(actual.map((f) => f.ruleId)) === JSON.stringify([...expected.ruleIds].sort())
+  );
 }
 
 function expectFindings(actual: ReturnType<typeof viewFindings>, expected: Expectation): void {
   expect(actual.map((finding) => finding.ruleId)).toEqual(expected.ruleIds);
   if (expected.views) {
-    expect([...new Set(actual.map((finding) => finding.view))].sort()).toEqual([...expected.views].sort());
+    expect([...new Set(actual.map((finding) => finding.view))].sort()).toEqual(
+      [...expected.views].sort(),
+    );
   }
   if (expected.count !== undefined) expect(actual).toHaveLength(expected.count);
 }

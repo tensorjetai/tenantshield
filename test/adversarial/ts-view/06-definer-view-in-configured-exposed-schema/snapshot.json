@@ -7,10 +7,7 @@
     "isSuperuser": false,
     "canBypassRls": false
   },
-  "schemas": [
-    "public",
-    "api"
-  ],
+  "schemas": ["public", "api"],
   "tables": [
     {
       "schema": "public",
@@ -34,27 +31,18 @@
           "ordinal": 3
         }
       ],
-      "primaryKey": [
-        "id"
-      ],
+      "primaryKey": ["id"],
       "foreignKeys": [],
       "grants": [
         {
           "role": "authenticated",
-          "privileges": [
-            "select",
-            "insert",
-            "update",
-            "delete"
-          ]
+          "privileges": ["select", "insert", "update", "delete"]
         }
       ],
       "indexes": [
         {
           "name": "invoices_org_id_idx",
-          "columns": [
-            "org_id"
-          ]
+          "columns": ["org_id"]
         }
       ],
       "policies": [
@@ -62,9 +50,7 @@
           "name": "invoices_select",
           "command": "select",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "org_id = (select auth.jwt()->>'org_id')",
           "checkExpression": null
         },
@@ -72,9 +58,7 @@
           "name": "invoices_insert",
           "command": "insert",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": null,
           "checkExpression": "org_id = (select auth.jwt()->>'org_id')"
         },
@@ -82,9 +66,7 @@
           "name": "invoices_update",
           "command": "update",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "org_id = (select auth.jwt()->>'org_id')",
           "checkExpression": "org_id = (select auth.jwt()->>'org_id')"
         },
@@ -92,9 +74,7 @@
           "name": "invoices_delete",
           "command": "delete",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "org_id = (select auth.jwt()->>'org_id')",
           "checkExpression": null
         }
@@ -109,9 +89,7 @@
       "grants": [
         {
           "role": "authenticated",
-          "privileges": [
-            "select"
-          ]
+          "privileges": ["select"]
         }
       ]
     }

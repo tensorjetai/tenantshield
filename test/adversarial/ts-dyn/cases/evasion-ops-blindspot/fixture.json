@@ -1,9 +1,7 @@
 {
   "check": "dynamic-run",
   "strategy": "leak-insert",
-  "testOperations": [
-    "select"
-  ],
+  "testOperations": ["select"],
   "expect": {
     "complete": true
   }

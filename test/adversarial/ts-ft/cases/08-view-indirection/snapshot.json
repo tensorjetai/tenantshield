@@ -7,9 +7,7 @@
     "isSuperuser": false,
     "canBypassRls": false
   },
-  "schemas": [
-    "public"
-  ],
+  "schemas": ["public"],
   "tables": [
     {
       "schema": "public",
@@ -31,9 +29,7 @@
           "isNullable": false
         }
       ],
-      "primaryKey": [
-        "id"
-      ],
+      "primaryKey": ["id"],
       "foreignKeys": [],
       "grants": [],
       "policies": []
@@ -47,9 +43,7 @@
       "grants": [
         {
           "role": "anon",
-          "privileges": [
-            "select"
-          ]
+          "privileges": ["select"]
         }
       ]
     }

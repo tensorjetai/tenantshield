@@ -4,8 +4,6 @@
   "rule": "TS-RLS-003",
   "description": "Permissive SELECT policy with USING (true).",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-003"
-    ]
+    "ruleIds": ["TS-RLS-003"]
   }
 }

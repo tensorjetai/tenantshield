@@ -4,8 +4,6 @@
   "rule": "TS-RLS-002",
   "description": "RLS enabled but no policy covers the granted SELECT and INSERT operations.",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-002"
-    ]
+    "ruleIds": ["TS-RLS-002"]
   }
 }

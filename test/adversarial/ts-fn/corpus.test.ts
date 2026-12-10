@@ -38,7 +38,10 @@ interface LoadedCase {
 async function loadCases(): Promise<LoadedCase[]> {
   const slugs = await loadCaseDirs();
   if (slugs.length === 0) throw new Error('no cases discovered under test/adversarial/ts-fn/cases');
-  return slugs.map((slug: string) => ({ meta: loadCaseMeta(slug), dir: resolve(import.meta.dirname, 'cases', slug) }));
+  return slugs.map((slug: string) => ({
+    meta: loadCaseMeta(slug),
+    dir: resolve(import.meta.dirname, 'cases', slug),
+  }));
 }
 
 async function loadFixture(

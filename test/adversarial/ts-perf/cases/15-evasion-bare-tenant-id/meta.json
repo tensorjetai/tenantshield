@@ -3,9 +3,7 @@
   "kind": "evasion-fixed",
   "description": "Canonical bare tenant_id = (select auth.uid()) with no index, no config resource.",
   "expected": {
-    "ruleIds": [
-      "TS-PERF-002"
-    ],
+    "ruleIds": ["TS-PERF-002"],
     "note": "FIXED 2026-12-09 (wave-2b P2/G1): tenant-column inference accepts bare tenant_id/org_id (optional prefix)."
   }
 }

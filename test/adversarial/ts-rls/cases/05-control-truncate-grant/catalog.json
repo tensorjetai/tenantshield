@@ -37,20 +37,12 @@
           "isNullable": false
         }
       ],
-      "primaryKey": [
-        "id"
-      ],
+      "primaryKey": ["id"],
       "foreignKeys": [],
       "grants": [
         {
           "role": "authenticated",
-          "privileges": [
-            "select",
-            "insert",
-            "update",
-            "delete",
-            "truncate"
-          ]
+          "privileges": ["select", "insert", "update", "delete", "truncate"]
         }
       ],
       "policies": [
@@ -58,9 +50,7 @@
           "name": "tenant_select",
           "command": "select",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid",
           "checkExpression": null
         },
@@ -68,9 +58,7 @@
           "name": "tenant_insert",
           "command": "insert",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": null,
           "checkExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid"
         },
@@ -78,9 +66,7 @@
           "name": "tenant_update",
           "command": "update",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid",
           "checkExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid"
         },
@@ -88,9 +74,7 @@
           "name": "tenant_delete",
           "command": "delete",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "org_id = (auth.jwt() ->> 'org_id')::uuid",
           "checkExpression": null
         }
@@ -98,9 +82,7 @@
       "indexes": [
         {
           "name": "invoices_org_id_idx",
-          "columns": [
-            "org_id"
-          ]
+          "columns": ["org_id"]
         }
       ]
     }

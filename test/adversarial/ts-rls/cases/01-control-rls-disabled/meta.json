@@ -4,8 +4,6 @@
   "rule": "TS-RLS-001",
   "description": "Table exposed to authenticated with RLS disabled entirely.",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-001"
-    ]
+    "ruleIds": ["TS-RLS-001"]
   }
 }

@@ -19,9 +19,7 @@
         "tenantColumn": "tenant_id",
         "ownerIdentity": "alice",
         "foreignIdentity": "bob",
-        "testOperations": [
-          "select"
-        ]
+        "testOperations": ["select"]
       }
     }
   },
@@ -34,9 +32,7 @@
       "isSuperuser": false,
       "canBypassRls": false
     },
-    "schemas": [
-      "public"
-    ],
+    "schemas": ["public"],
     "tables": [
       {
         "schema": "public",
@@ -44,9 +40,7 @@
         "isForeign": false,
         "rlsEnabled": true,
         "rlsForced": true,
-        "ownerRoles": [
-          "postgres"
-        ],
+        "ownerRoles": ["postgres"],
         "columns": [
           {
             "name": "id",
@@ -60,19 +54,12 @@
             "ordinal": 2
           }
         ],
-        "primaryKey": [
-          "id"
-        ],
+        "primaryKey": ["id"],
         "foreignKeys": [],
         "grants": [
           {
             "role": "authenticated",
-            "privileges": [
-              "select",
-              "insert",
-              "update",
-              "delete"
-            ]
+            "privileges": ["select", "insert", "update", "delete"]
           }
         ],
         "policies": [
@@ -80,9 +67,7 @@
             "name": "tenant_isolation",
             "command": "all",
             "permissive": true,
-            "roles": [
-              "authenticated"
-            ],
+            "roles": ["authenticated"],
             "usingExpression": "tenant_id = (select auth.uid())",
             "checkExpression": null
           }
@@ -90,9 +75,7 @@
         "indexes": [
           {
             "name": "projects_pkey",
-            "columns": [
-              "id"
-            ]
+            "columns": ["id"]
           }
         ]
       }

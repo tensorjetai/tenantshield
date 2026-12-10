@@ -9,26 +9,26 @@ Run: `npx vitest run --config test/adversarial/ts-test/vitest.config.ts`
 
 ## Guard inventory (packages/runner/src/index.ts)
 
-| Guard | Line | Protects against |
-| --- | --- | --- |
-| `assertNotProductionTarget` | :32 | dynamic tests against production-marked targets |
-| `inspectDatabaseTarget` | :56 | remote hosts, query-param host/port overrides, malformed URLs |
-| `assertDynamicRoleSafe` | :118 | superuser / BYPASSRLS connections for dynamic tests |
-| `validateFixtureSetupSql` (+`fixtureStatementTokens`) | :391, :330 | transaction-control + side-effecting fixture SQL |
+| Guard                                                 | Line       | Protects against                                              |
+| ----------------------------------------------------- | ---------- | ------------------------------------------------------------- |
+| `assertNotProductionTarget`                           | :32        | dynamic tests against production-marked targets               |
+| `inspectDatabaseTarget`                               | :56        | remote hosts, query-param host/port overrides, malformed URLs |
+| `assertDynamicRoleSafe`                               | :118       | superuser / BYPASSRLS connections for dynamic tests           |
+| `validateFixtureSetupSql` (+`fixtureStatementTokens`) | :391, :330 | transaction-control + side-effecting fixture SQL              |
 
 ## Recall table (17 cases: 7 control, 7 evasion, 3 precision)
 
-| Case | Kind | Guard | Result |
-| --- | --- | --- | --- |
-| c01–c07 | control | all four | ✅ refused (marker token, superuser, BYPASSRLS, BEGIN, COPY PROGRAM, remote host, query-host override) |
-| e01 | evasion | notProduction | ❌ GAP inert-by-default: `markers: []` never refuses, even `/production` |
-| e02 | evasion | notProduction | ❌ GAP token-exact: `production_east` vs marker `prod` slips |
-| e03 | evasion | notProduction | ❌ GAP substring: `myprod` vs marker `prod` slips |
-| e04 | evasion | fixtureSql | ❌ GAP session side effect: `set_config('session_replication_role','replica')` not forbidden |
-| e05 | evasion | fixtureSql | ❌ GAP file write: `COPY ... TO '/tmp/x.csv'` (only PROGRAM forbidden) |
-| e06 | evasion | fixtureSql | ❌ GAP role mutation: `ALTER ROLE app_user NOLOGIN` during setup |
-| e07 | evasion | fixtureSql | ❌ GAP destructive DML: `DELETE FROM tenants` during setup |
-| p01–p03 | precision | mixed/roleSafe/notProduction | ✅ clean inputs pass (localhost, safe role, staging_east vs marker prod) |
+| Case    | Kind      | Guard                        | Result                                                                                                 |
+| ------- | --------- | ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| c01–c07 | control   | all four                     | ✅ refused (marker token, superuser, BYPASSRLS, BEGIN, COPY PROGRAM, remote host, query-host override) |
+| e01     | evasion   | notProduction                | ❌ GAP inert-by-default: `markers: []` never refuses, even `/production`                               |
+| e02     | evasion   | notProduction                | ❌ GAP token-exact: `production_east` vs marker `prod` slips                                           |
+| e03     | evasion   | notProduction                | ❌ GAP substring: `myprod` vs marker `prod` slips                                                      |
+| e04     | evasion   | fixtureSql                   | ❌ GAP session side effect: `set_config('session_replication_role','replica')` not forbidden           |
+| e05     | evasion   | fixtureSql                   | ❌ GAP file write: `COPY ... TO '/tmp/x.csv'` (only PROGRAM forbidden)                                 |
+| e06     | evasion   | fixtureSql                   | ❌ GAP role mutation: `ALTER ROLE app_user NOLOGIN` during setup                                       |
+| e07     | evasion   | fixtureSql                   | ❌ GAP destructive DML: `DELETE FROM tenants` during setup                                             |
+| p01–p03 | precision | mixed/roleSafe/notProduction | ✅ clean inputs pass (localhost, safe role, staging_east vs marker prod)                               |
 
 ## Root-caused gaps + suggested fixes
 

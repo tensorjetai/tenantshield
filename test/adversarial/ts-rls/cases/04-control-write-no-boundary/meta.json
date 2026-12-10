@@ -4,9 +4,6 @@
   "rule": "TS-RLS-005",
   "description": "INSERT policy without USING or WITH CHECK: WITH CHECK defaults to true (003 + 005).",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-003",
-      "TS-RLS-005"
-    ]
+    "ruleIds": ["TS-RLS-003", "TS-RLS-005"]
   }
 }

@@ -10,12 +10,8 @@
     "config": "../config.yaml"
   },
   "assert": {
-    "ruleIds": [
-      "TS-VIEW-001"
-    ],
-    "views": [
-      "v_org_invoices_all"
-    ],
+    "ruleIds": ["TS-VIEW-001"],
+    "views": ["v_org_invoices_all"],
     "count": 1
   },
   "want": null,

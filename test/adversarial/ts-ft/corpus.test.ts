@@ -85,9 +85,7 @@ async function loadFixture(
   const snapshot = catalogSnapshotSchema.parse(
     JSON.parse(await readFile(snapshotPath, 'utf8')),
   ) as CatalogSnapshot;
-  const config = parseConfigYaml(
-    await readFile(resolve(caseRoot, meta.files.config), 'utf8'),
-  );
+  const config = parseConfigYaml(await readFile(resolve(caseRoot, meta.files.config), 'utf8'));
   return { snapshot, config };
 }
 
@@ -134,7 +132,10 @@ describe('TS-FT adversarial corpus', () => {
         const actual = ftFindings(snapshot, config);
         const closed =
           actual.length === openWant.findings.length &&
-          actual.every((finding, index) => JSON.stringify(finding) === JSON.stringify(openWant.findings.sort(byTable)[index]));
+          actual.every(
+            (finding, index) =>
+              JSON.stringify(finding) === JSON.stringify(openWant.findings.sort(byTable)[index]),
+          );
         if (closed) {
           throw new Error(
             `GAP CLOSED for ${meta.id}: ${openGap.desiredBehavior}. ` +

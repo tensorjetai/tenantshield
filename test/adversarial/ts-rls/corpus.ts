@@ -168,9 +168,10 @@ export function parseFixtureSql(sql: string): FixtureFacts {
   };
 
   for (const statement of statements(sql)) {
-    const createTable = /^create\s+(?:unlogged\s+|temp\s+)?table\s+(?:if\s+not\s+exists\s+)?([\w".]+)\s*\(([\s\S]*)\)$/i.exec(
-      statement,
-    );
+    const createTable =
+      /^create\s+(?:unlogged\s+|temp\s+)?table\s+(?:if\s+not\s+exists\s+)?([\w".]+)\s*\(([\s\S]*)\)$/i.exec(
+        statement,
+      );
     if (createTable) {
       const table = ensure(createTable[1]!);
       let depth = 0;
@@ -209,22 +210,25 @@ export function parseFixtureSql(sql: string): FixtureFacts {
         const column = /^([\w"]+)\s+([\s\S]+)$/.exec(trimmed);
         if (!column) continue;
         table.columns.push(quotedIdentifier(column[1]!));
-        if (/\bprimary\s+key\b/i.test(column[2]!)) table.primaryKey = [quotedIdentifier(column[1]!)];
+        if (/\bprimary\s+key\b/i.test(column[2]!))
+          table.primaryKey = [quotedIdentifier(column[1]!)];
       }
       continue;
     }
 
-    const enableRls = /^alter\s+table\s+(?:if\s+exists\s+)?([\w".]+)\s+enable\s+row\s+level\s+security$/i.exec(
-      statement,
-    );
+    const enableRls =
+      /^alter\s+table\s+(?:if\s+exists\s+)?([\w".]+)\s+enable\s+row\s+level\s+security$/i.exec(
+        statement,
+      );
     if (enableRls) {
       ensure(enableRls[1]!).rlsEnabled = true;
       continue;
     }
 
-    const forceRls = /^alter\s+table\s+(?:if\s+exists\s+)?([\w".]+)\s+force\s+row\s+level\s+security$/i.exec(
-      statement,
-    );
+    const forceRls =
+      /^alter\s+table\s+(?:if\s+exists\s+)?([\w".]+)\s+force\s+row\s+level\s+security$/i.exec(
+        statement,
+      );
     if (forceRls) continue;
 
     const grant = /^grant\s+([\s\S]+?)\s+on\s+(?:table\s+)?([\w".]+)\s+to\s+([\s\S]+)$/i.exec(
@@ -238,7 +242,8 @@ export function parseFixtureSql(sql: string): FixtureFacts {
           : splitList(grant[1]!);
       for (const role of splitList(grant[3]!)) {
         const existing = table.grants.find((entry) => entry.role === role);
-        if (existing) existing.privileges.push(...privileges.filter((p) => !existing.privileges.includes(p)));
+        if (existing)
+          existing.privileges.push(...privileges.filter((p) => !existing.privileges.includes(p)));
         else table.grants.push({ role, privileges: [...privileges] });
       }
       continue;
@@ -253,7 +258,11 @@ export function parseFixtureSql(sql: string): FixtureFacts {
       const commandWord = find('for');
       const command = commandWord
         ? body
-            .slice(commandWord.end, words.find((word) => word.start > commandWord.end && word.keyword === 'to')?.start ?? body.length)
+            .slice(
+              commandWord.end,
+              words.find((word) => word.start > commandWord.end && word.keyword === 'to')?.start ??
+                body.length,
+            )
             .trim()
             .toLowerCase()
         : 'all';
@@ -262,13 +271,22 @@ export function parseFixtureSql(sql: string): FixtureFacts {
       const checkWord = find('with check');
       const rolesEnd = usingWord ? usingWord.start : checkWord ? checkWord.start : body.length;
       const roles = roleWord
-        ? splitList(body.slice(roleWord.end, rolesEnd).replace(/\bwith\s+option\b/i, '').trim())
+        ? splitList(
+            body
+              .slice(roleWord.end, rolesEnd)
+              .replace(/\bwith\s+option\b/i, '')
+              .trim(),
+          )
         : [];
       table.policies.push({
         name: policy[1]!,
         command,
         roles,
-        using: usingWord ? normalizeExpression(body.slice(usingWord.end, checkWord ? checkWord.start : body.length)) : null,
+        using: usingWord
+          ? normalizeExpression(
+              body.slice(usingWord.end, checkWord ? checkWord.start : body.length),
+            )
+          : null,
         check: checkWord ? normalizeExpression(body.slice(checkWord.end)) : null,
       });
       continue;

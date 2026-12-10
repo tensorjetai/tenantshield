@@ -1,13 +1,9 @@
 {
   "check": "dynamic-run",
   "strategy": "cardinality-cross",
-  "testOperations": [
-    "select"
-  ],
+  "testOperations": ["select"],
   "expect": {
-    "ruleIds": [
-      "TS-DYN-SUBQUERY"
-    ],
+    "ruleIds": ["TS-DYN-SUBQUERY"],
     "hasErrorCase": true
   }
 }

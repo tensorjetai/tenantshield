@@ -4,8 +4,6 @@
   "rule": "TS-RLS-010",
   "description": "Fully policy-guarded table, but authenticated also holds TRUNCATE.",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-010"
-    ]
+    "ruleIds": ["TS-RLS-010"]
   }
 }

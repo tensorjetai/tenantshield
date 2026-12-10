@@ -7,9 +7,7 @@
     "isSuperuser": true,
     "canBypassRls": true
   },
-  "schemas": [
-    "storage"
-  ],
+  "schemas": ["storage"],
   "tables": [
     {
       "schema": "storage",
@@ -38,25 +36,16 @@
           "ordinal": 4
         }
       ],
-      "primaryKey": [
-        "id"
-      ],
+      "primaryKey": ["id"],
       "foreignKeys": [],
       "grants": [
         {
           "role": "anon",
-          "privileges": [
-            "select"
-          ]
+          "privileges": ["select"]
         },
         {
           "role": "authenticated",
-          "privileges": [
-            "select",
-            "insert",
-            "update",
-            "delete"
-          ]
+          "privileges": ["select", "insert", "update", "delete"]
         }
       ],
       "policies": [
@@ -64,9 +53,7 @@
           "name": "member_read",
           "command": "select",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "bucket_id = 'assets' AND auth.uid() IS NOT NULL",
           "checkExpression": null
         }

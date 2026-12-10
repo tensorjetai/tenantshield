@@ -4,9 +4,7 @@
   "rule": "TS-RLS-003",
   "description": "Tenant predicate OR org_id IS NULL: any row with a null tenant is world-readable.",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-003"
-    ],
+    "ruleIds": ["TS-RLS-003"],
     "note": "FIXED 2026-12-09 (wave-2b P3/G4): OR branches delegate to the same classifier; null-check OR branch now unconditional."
   }
 }

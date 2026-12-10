@@ -11,15 +11,16 @@ Run: `pnpm vitest run --config test/adversarial/ts-ft/vitest.config.ts` (19 test
 
 The rule flags a table when ALL of these gates pass:
 
-| # | Gate | Location |
-|---|------|----------|
-| 1 | table present in `snapshot.tables` | `packages/rules/src/index.ts:1168` (`scannableTables` iterates `ctx.snapshot.tables` only) |
-| 2 | `snapshot.schemas.includes(table.schema)` | `packages/rules/src/index.ts:1169` |
-| 3 | matched resource is not `public: true` | `packages/rules/src/index.ts:1170` (`configuredResource` at `:24-31`, default schema `public`) |
-| 4 | direct grant of select/insert/update/delete to a literal `public`/`anon`/`authenticated` role | `packages/rules/src/index.ts:31-40` (`hasDataApiTableAccess`; role list `:34`, privilege list `:36-38`) |
-| 5 | `table.isForeign === true` | `packages/rules/src/index.ts:1199` |
+| #   | Gate                                                                                          | Location                                                                                                |
+| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | table present in `snapshot.tables`                                                            | `packages/rules/src/index.ts:1168` (`scannableTables` iterates `ctx.snapshot.tables` only)              |
+| 2   | `snapshot.schemas.includes(table.schema)`                                                     | `packages/rules/src/index.ts:1169`                                                                      |
+| 3   | matched resource is not `public: true`                                                        | `packages/rules/src/index.ts:1170` (`configuredResource` at `:24-31`, default schema `public`)          |
+| 4   | direct grant of select/insert/update/delete to a literal `public`/`anon`/`authenticated` role | `packages/rules/src/index.ts:31-40` (`hasDataApiTableAccess`; role list `:34`, privilege list `:36-38`) |
+| 5   | `table.isForeign === true`                                                                    | `packages/rules/src/index.ts:1199`                                                                      |
 
 Capture-side facts (`packages/catalog/src/index.ts`):
+
 - `isForeign` = `relation_kind === 'f'` (`:450`), but the field is **optional** in the zod schema (`:32`).
 - `TABLES_QUERY` captures relkind `r,p,f` (`:131`); views/materialized views go to `VIEWS_QUERY` (`:134-140`).
 - `snapshot.schemas = exposedSchemas` (`:556`); `snapshot.tables` is filtered to exposed schemas
@@ -32,35 +33,37 @@ Capture-side facts (`packages/catalog/src/index.ts`):
 
 ## 2. Recall table (current rule pack)
 
-| Case | Kind | Shape | TS-FT-001 today | Correct? |
-|------|------|-------|-----------------|----------|
-| 01-foreign-table-anon-select | control | public foreign table, anon SELECT | fires (1) | yes |
-| 02-foreign-table-authenticated-write | control | GRANT ALL to authenticated | fires (1) | yes |
-| 03-foreign-table-dual-role | control | anon + authenticated | fires (1), roles `anon, authenticated` | yes |
-| 04-two-foreign-tables | control | two foreign tables, anon SELECT | fires (2) | yes |
-| 05-membership-role-indirection | evasion | grant to member role of `authenticated` | silent | **no** |
-| 06-unexposed-schema-drift | evasion | foreign table in schema ∉ `snapshot.schemas` | silent | **no** |
-| 07-public-resource-silencing | evasion | foreign table shadows `public: true` resource | silent | **no** |
-| 08-view-indirection | evasion | anon reads foreign data via exposed view | silent | **no** |
-| 09-function-indirection | evasion | anon reads foreign data via definer function | silent | **no** |
-| 10-missing-isforeign-flag | evasion | `isForeign` omitted from snapshot | silent | **no** |
-| 11-foreign-table-no-data-api-grants | precision | foreign table, only service_role/postgres grants | silent | yes |
-| 12-native-table-not-foreign | precision | native table with anon CRUD | silent | yes |
+| Case                                 | Kind      | Shape                                            | TS-FT-001 today                        | Correct? |
+| ------------------------------------ | --------- | ------------------------------------------------ | -------------------------------------- | -------- |
+| 01-foreign-table-anon-select         | control   | public foreign table, anon SELECT                | fires (1)                              | yes      |
+| 02-foreign-table-authenticated-write | control   | GRANT ALL to authenticated                       | fires (1)                              | yes      |
+| 03-foreign-table-dual-role           | control   | anon + authenticated                             | fires (1), roles `anon, authenticated` | yes      |
+| 04-two-foreign-tables                | control   | two foreign tables, anon SELECT                  | fires (2)                              | yes      |
+| 05-membership-role-indirection       | evasion   | grant to member role of `authenticated`          | silent                                 | **no**   |
+| 06-unexposed-schema-drift            | evasion   | foreign table in schema ∉ `snapshot.schemas`     | silent                                 | **no**   |
+| 07-public-resource-silencing         | evasion   | foreign table shadows `public: true` resource    | silent                                 | **no**   |
+| 08-view-indirection                  | evasion   | anon reads foreign data via exposed view         | silent                                 | **no**   |
+| 09-function-indirection              | evasion   | anon reads foreign data via definer function     | silent                                 | **no**   |
+| 10-missing-isforeign-flag            | evasion   | `isForeign` omitted from snapshot                | silent                                 | **no**   |
+| 11-foreign-table-no-data-api-grants  | precision | foreign table, only service_role/postgres grants | silent                                 | yes      |
+| 12-native-table-not-foreign          | precision | native table with anon CRUD                      | silent                                 | yes      |
 
 Recall on vulnerable shapes: 4/10 (controls only). Precision: 2/2.
 
 ## 3. Root-caused gaps and proposed fixes
 
 ### FT-E1 — role-membership indirection (case 05)
+
 - **Root cause:** `packages/rules/src/index.ts:34` — `hasDataApiTableAccess` matches only the
   literal roles `public`/`anon`/`authenticated`. `GRANT SELECT ON ft TO reporting_role;
-  GRANT reporting_role TO authenticated;` leaks fully but matches no listed role.
+GRANT reporting_role TO authenticated;` leaks fully but matches no listed role.
   Capture side agrees (`packages/catalog/src/index.ts:227` probes only those three roles), so the
   exposure is invisible end-to-end.
 - **Fix:** resolve membership at capture (e.g. `pg_has_role(data_role, grantee, 'MEMBER')` in
   `GRANTS_QUERY`) or attribute inherited grants to the effective Data API role in the rule.
 
 ### FT-E2 — schema-visibility gate / exposed-schema drift (case 06)
+
 - **Root cause:** `packages/rules/src/index.ts:1169` — a table is scannable only when its schema is
   in `snapshot.schemas`. If PostgREST exposes a schema the scanner config omits (drift), or the
   table arrives via the FK-dependency path, foreign tables are never scanned: capture puts such
@@ -70,6 +73,7 @@ Recall on vulnerable shapes: 4/10 (controls only). Precision: 2/2.
   check that fails when an exposed schema is absent from `exposedSchemas`.
 
 ### FT-E3 — `public: true` escape hatch (case 07)
+
 - **Root cause:** `packages/rules/src/index.ts:1170` — `!ctx.resourceFor(table)?.public` exempts the
   table **before** the `isForeign` filter (`:1199`). A foreign table shadowing a configured public
   resource name is silently exempt, even though foreign tables cannot have RLS.
@@ -77,6 +81,7 @@ Recall on vulnerable shapes: 4/10 (controls only). Precision: 2/2.
   API grants should always be flagged.
 
 ### FT-E4 — view indirection (case 08)
+
 - **Root cause:** `packages/rules/src/index.ts:1197-1201` — the rule scans `snapshot.tables` only;
   `snapshot.views` is never consulted and no view→base-relation dependency is tracked (views are
   captured without base references, `packages/catalog/src/index.ts:62-68`). A view over a foreign
@@ -85,6 +90,7 @@ Recall on vulnerable shapes: 4/10 (controls only). Precision: 2/2.
   Data-API-exposed views, attributing the finding to the base foreign table.
 
 ### FT-E5 — function indirection (case 09)
+
 - **Root cause:** same tables-only scan (`packages/rules/src/index.ts:1197-1201`);
   `snapshot.functions` is never consulted for foreign-table reachability. A SECURITY DEFINER
   function executable by anon reads remote rows while the foreign table itself carries no grant.
@@ -93,6 +99,7 @@ Recall on vulnerable shapes: 4/10 (controls only). Precision: 2/2.
   when such a function is executable by Data API roles.
 
 ### FT-E6 — optional `isForeign` flag trusted (case 10)
+
 - **Root cause:** `packages/rules/src/index.ts:1199` — `.filter((table) => table.isForeign)` treats
   a missing flag as native; `isForeign` is optional in the snapshot schema
   (`packages/catalog/src/index.ts:32`) although capture always knows it (`:450`). A snapshot from an

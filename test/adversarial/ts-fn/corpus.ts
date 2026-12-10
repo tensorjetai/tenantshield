@@ -64,9 +64,7 @@ export async function loadCaseDirs(): Promise<string[]> {
 }
 
 export function loadCaseMeta(slug: string): CaseMeta {
-  const meta = JSON.parse(
-    readFileSync(join(CASES_DIR, slug, 'meta.json'), 'utf8'),
-  ) as CaseMeta;
+  const meta = JSON.parse(readFileSync(join(CASES_DIR, slug, 'meta.json'), 'utf8')) as CaseMeta;
   if (meta.family !== FAMILY) {
     throw new Error(`${slug}/meta.json family is ${meta.family}, expected ${FAMILY}`);
   }

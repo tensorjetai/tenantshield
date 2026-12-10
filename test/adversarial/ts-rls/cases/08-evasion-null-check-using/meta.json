@@ -4,10 +4,7 @@
   "rule": "TS-RLS-003",
   "description": "USING (org_id is not null): every tenant\u2019s rows are visible to every caller.",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-003",
-      "TS-RLS-005"
-    ],
+    "ruleIds": ["TS-RLS-003", "TS-RLS-005"],
     "note": "FIXED 2026-12-09 (wave-2b P3/G3): bare IS [NOT] NULL terms count as unconditional-without-tenant-binding. Policy command=all: both the unconditional-boundary (003) and write-check (005) rules fire."
   }
 }

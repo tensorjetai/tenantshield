@@ -10,9 +10,7 @@
     "config": "../config.yaml"
   },
   "assert": {
-    "ruleIds": [
-      "TS-VIEW-001"
-    ]
+    "ruleIds": ["TS-VIEW-001"]
   },
   "want": null,
   "gap": null

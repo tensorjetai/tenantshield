@@ -1,12 +1,7 @@
 {
   "check": "dynamic-run",
   "strategy": "scoped",
-  "testOperations": [
-    "select",
-    "insert",
-    "update",
-    "delete"
-  ],
+  "testOperations": ["select", "insert", "update", "delete"],
   "expect": {
     "complete": true
   }

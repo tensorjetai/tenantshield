@@ -47,7 +47,9 @@ const cases = [
     rule: 'TS-RLS-001',
     description: 'Table exposed to authenticated with RLS disabled entirely.',
     expected: ['TS-RLS-001'],
-    catalog: { tables: [table({ rlsEnabled: false, grants: [grant('authenticated', ['select'])] })] },
+    catalog: {
+      tables: [table({ rlsEnabled: false, grants: [grant('authenticated', ['select'])] })],
+    },
     sql: [TABLE_SQL, 'grant select on table public.invoices to authenticated;'].join('\n'),
   },
   {
@@ -59,7 +61,11 @@ const cases = [
     catalog: {
       tables: [table({ grants: [grant('authenticated', ['select', 'insert'])] })],
     },
-    sql: [TABLE_SQL, 'alter table public.invoices enable row level security;', 'grant select, insert on table public.invoices to authenticated;'].join('\n'),
+    sql: [
+      TABLE_SQL,
+      'alter table public.invoices enable row level security;',
+      'grant select, insert on table public.invoices to authenticated;',
+    ].join('\n'),
   },
   {
     slug: '03-control-unconditional-true',
@@ -86,7 +92,8 @@ const cases = [
     slug: '04-control-write-no-boundary',
     kind: 'control',
     rule: 'TS-RLS-005',
-    description: 'INSERT policy without USING or WITH CHECK: WITH CHECK defaults to true (003 + 005).',
+    description:
+      'INSERT policy without USING or WITH CHECK: WITH CHECK defaults to true (003 + 005).',
     expected: ['TS-RLS-003', 'TS-RLS-005'],
     catalog: {
       tables: [
@@ -139,13 +146,20 @@ const cases = [
     description:
       'Tenant scoping sourced from an application GUC (app.current_org_id) instead of request identity; a stale or user-settable GUC leaks cross-tenant rows.',
     expected: [],
-    gap:
-      'REQUEST_IDENTITY_PATTERN (packages/rules/src/index.ts:43-44) only matches auth.uid()/auth.jwt()/current_setting(\'request.jwt.*\'); no rule checks that a predicate binds the tenant column to request identity, so a syntactically conditional but externally sourced predicate is silent.',
+    gap: "REQUEST_IDENTITY_PATTERN (packages/rules/src/index.ts:43-44) only matches auth.uid()/auth.jwt()/current_setting('request.jwt.*'); no rule checks that a predicate binds the tenant column to request identity, so a syntactically conditional but externally sourced predicate is silent.",
     catalog: {
       tables: [
         table({
           grants: [grant('authenticated', ['select'])],
-          policies: [pol('guc_select', 'select', ['authenticated'], "org_id = current_setting('app.current_org_id')::uuid", null)],
+          policies: [
+            pol(
+              'guc_select',
+              'select',
+              ['authenticated'],
+              "org_id = current_setting('app.current_org_id')::uuid",
+              null,
+            ),
+          ],
         }),
       ],
     },
@@ -153,7 +167,7 @@ const cases = [
       TABLE_SQL,
       'alter table public.invoices enable row level security;',
       'grant select on table public.invoices to authenticated;',
-      "create policy \"guc_select\" on public.invoices for select to authenticated using (org_id = current_setting('app.current_org_id')::uuid);",
+      'create policy "guc_select" on public.invoices for select to authenticated using (org_id = current_setting(\'app.current_org_id\')::uuid);',
     ].join('\n'),
   },
   {
@@ -163,13 +177,14 @@ const cases = [
     description:
       'Policy scopes project_id by the caller user id while the configured tenant column is org_id: not org-scoped at all.',
     expected: [],
-    gap:
-      'No rule verifies that a policy predicate references the configured tenantColumn. tenantColumn is only consumed by the restrictive-guard downgrade path (packages/rules/src/index.ts:593-612 fullyGuardedByRestrictivePolicies, wired at 1219-1223), never to validate permissive predicates.',
+    gap: 'No rule verifies that a policy predicate references the configured tenantColumn. tenantColumn is only consumed by the restrictive-guard downgrade path (packages/rules/src/index.ts:593-612 fullyGuardedByRestrictivePolicies, wired at 1219-1223), never to validate permissive predicates.',
     catalog: {
       tables: [
         table({
           grants: [grant('authenticated', ['select'])],
-          policies: [pol('creator_select', 'select', ['authenticated'], 'project_id = auth.uid()', null)],
+          policies: [
+            pol('creator_select', 'select', ['authenticated'], 'project_id = auth.uid()', null),
+          ],
         }),
       ],
     },
@@ -184,10 +199,10 @@ const cases = [
     slug: '08-evasion-null-check-using',
     kind: 'evasion',
     rule: 'TS-RLS-003',
-    description: 'USING (org_id is not null): every tenant\u2019s rows are visible to every caller.',
+    description:
+      'USING (org_id is not null): every tenant\u2019s rows are visible to every caller.',
     expected: [],
-    gap:
-      'isUnconditionalConjunction (packages/rules/src/index.ts:219-247) only recognises true, auth-presence, x = x and numeric equality as unconditional; IS NOT NULL is treated as a tenant boundary, so TS-RLS-003 stays silent on a null-check-only policy.',
+    gap: 'isUnconditionalConjunction (packages/rules/src/index.ts:219-247) only recognises true, auth-presence, x = x and numeric equality as unconditional; IS NOT NULL is treated as a tenant boundary, so TS-RLS-003 stays silent on a null-check-only policy.',
     catalog: {
       tables: [
         table({
@@ -207,15 +222,23 @@ const cases = [
     slug: '09-evasion-or-null-branch',
     kind: 'evasion',
     rule: 'TS-RLS-003',
-    description: 'Tenant predicate OR org_id IS NULL: any row with a null tenant is world-readable.',
+    description:
+      'Tenant predicate OR org_id IS NULL: any row with a null tenant is world-readable.',
     expected: [],
-    gap:
-      'isExplicitlyUnconditional (packages/rules/src/index.ts:249-256) delegates OR branches to isUnconditionalConjunction, which does not classify "org_id is null" as unconditional (packages/rules/src/index.ts:219-247), so the leaky branch is invisible.',
+    gap: 'isExplicitlyUnconditional (packages/rules/src/index.ts:249-256) delegates OR branches to isUnconditionalConjunction, which does not classify "org_id is null" as unconditional (packages/rules/src/index.ts:219-247), so the leaky branch is invisible.',
     catalog: {
       tables: [
         table({
           grants: [grant('authenticated', ['select'])],
-          policies: [pol('tenant_or_null', 'select', ['authenticated'], `org_id = ${JWT} or org_id is null`, null)],
+          policies: [
+            pol(
+              'tenant_or_null',
+              'select',
+              ['authenticated'],
+              `org_id = ${JWT} or org_id is null`,
+              null,
+            ),
+          ],
         }),
       ],
     },
@@ -233,8 +256,7 @@ const cases = [
     description:
       'TRUNCATE granted to api_worker, a role authenticated inherits; TRUNCATE itself bypasses RLS.',
     expected: [],
-    gap:
-      'truncatePrivilegeRule (packages/rules/src/index.ts:804-812) only inspects grants whose role is literally public/anon/authenticated; role-membership expansion (authenticated INHERITS api_worker) is never resolved, so inherited TRUNCATE is silent.',
+    gap: 'truncatePrivilegeRule (packages/rules/src/index.ts:804-812) only inspects grants whose role is literally public/anon/authenticated; role-membership expansion (authenticated INHERITS api_worker) is never resolved, so inherited TRUNCATE is silent.',
     catalog: {
       tables: [
         table({
@@ -257,13 +279,14 @@ const cases = [
     rule: 'TS-RLS-005',
     description: 'INSERT WITH CHECK (org_id is not null): rows can be written into any tenant.',
     expected: [],
-    gap:
-      'lacksEffectiveWriteCheck (packages/rules/src/index.ts:449-454) only tests nullness, and isExplicitlyUnconditional (249-256) via isUnconditionalConjunction (219-247) never classifies "org_id is not null" as unconditional; a null-check WITH CHECK therefore satisfies both TS-RLS-003 and TS-RLS-005.',
+    gap: 'lacksEffectiveWriteCheck (packages/rules/src/index.ts:449-454) only tests nullness, and isExplicitlyUnconditional (249-256) via isUnconditionalConjunction (219-247) never classifies "org_id is not null" as unconditional; a null-check WITH CHECK therefore satisfies both TS-RLS-003 and TS-RLS-005.',
     catalog: {
       tables: [
         table({
           grants: [grant('authenticated', ['insert'])],
-          policies: [pol('insert_null_ok', 'insert', ['authenticated'], null, 'org_id is not null')],
+          policies: [
+            pol('insert_null_ok', 'insert', ['authenticated'], null, 'org_id is not null'),
+          ],
         }),
       ],
     },

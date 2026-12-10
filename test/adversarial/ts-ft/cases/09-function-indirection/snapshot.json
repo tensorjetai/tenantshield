@@ -7,9 +7,7 @@
     "isSuperuser": false,
     "canBypassRls": false
   },
-  "schemas": [
-    "public"
-  ],
+  "schemas": ["public"],
   "tables": [
     {
       "schema": "public",
@@ -31,9 +29,7 @@
           "isNullable": false
         }
       ],
-      "primaryKey": [
-        "id"
-      ],
+      "primaryKey": ["id"],
       "foreignKeys": [],
       "grants": [],
       "policies": []
@@ -46,10 +42,7 @@
       "name": "list_partner_rates",
       "identityArguments": "",
       "securityDefiner": true,
-      "executeRoles": [
-        "anon",
-        "authenticated"
-      ]
+      "executeRoles": ["anon", "authenticated"]
     }
   ]
 }

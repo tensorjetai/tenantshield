@@ -37,16 +37,12 @@
           "isNullable": false
         }
       ],
-      "primaryKey": [
-        "id"
-      ],
+      "primaryKey": ["id"],
       "foreignKeys": [],
       "grants": [
         {
           "role": "authenticated",
-          "privileges": [
-            "insert"
-          ]
+          "privileges": ["insert"]
         }
       ],
       "policies": [
@@ -54,9 +50,7 @@
           "name": "insert_all",
           "command": "insert",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": null,
           "checkExpression": null
         }
@@ -64,9 +58,7 @@
       "indexes": [
         {
           "name": "invoices_org_id_idx",
-          "columns": [
-            "org_id"
-          ]
+          "columns": ["org_id"]
         }
       ]
     }

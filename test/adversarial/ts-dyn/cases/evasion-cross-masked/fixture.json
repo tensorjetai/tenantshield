@@ -1,12 +1,8 @@
 {
   "check": "dynamic-run",
   "strategy": "update-owner-rows-stay",
-  "testOperations": [
-    "update"
-  ],
+  "testOperations": ["update"],
   "expect": {
-    "ruleIds": [
-      "TS-DYN-UPDATE"
-    ]
+    "ruleIds": ["TS-DYN-UPDATE"]
   }
 }

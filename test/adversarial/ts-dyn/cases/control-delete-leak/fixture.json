@@ -1,12 +1,8 @@
 {
   "check": "dynamic-run",
   "strategy": "leak-all",
-  "testOperations": [
-    "delete"
-  ],
+  "testOperations": ["delete"],
   "expect": {
-    "ruleIds": [
-      "TS-DYN-DELETE"
-    ]
+    "ruleIds": ["TS-DYN-DELETE"]
   }
 }

@@ -4,10 +4,7 @@
   "rule": "TS-RLS-005",
   "description": "INSERT WITH CHECK (org_id is not null): rows can be written into any tenant.",
   "expected": {
-    "ruleIds": [
-      "TS-RLS-003",
-      "TS-RLS-005"
-    ],
+    "ruleIds": ["TS-RLS-003", "TS-RLS-005"],
     "note": "FIXED 2026-12-09 (wave-2b P3/G3): write-side null-check-only WITH CHECK now classified unconditional. INSERT with omitted USING fires 003 (missing boundary) and null-check-only WITH CHECK fires 005."
   }
 }

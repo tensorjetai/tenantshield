@@ -48,7 +48,9 @@ describe('corpus meta', () => {
   it('meets the case-count contract', () => {
     const kinds = slugs.map((slug) => metaOf(slug).kind);
     expect(kinds.filter((kind) => kind === 'control').length).toBeGreaterThanOrEqual(4);
-    expect(kinds.filter((kind) => kind === 'evasion' || kind === 'evasion-fixed').length).toBeGreaterThanOrEqual(6);
+    expect(
+      kinds.filter((kind) => kind === 'evasion' || kind === 'evasion-fixed').length,
+    ).toBeGreaterThanOrEqual(6);
     expect(kinds.filter((kind) => kind === 'precision').length).toBeGreaterThanOrEqual(2);
   });
 
@@ -58,7 +60,8 @@ describe('corpus meta', () => {
       expect(meta.family, slug).toBe('ts-rls');
       expect(meta.rule, slug).toMatch(/^TS-RLS-\d{3}$/);
       expect(Array.isArray(meta.expected.ruleIds), slug).toBe(true);
-      if (meta.kind === 'evasion') expect(meta.expected.gap, `${slug} must document its gap`).toBeTruthy();
+      if (meta.kind === 'evasion')
+        expect(meta.expected.gap, `${slug} must document its gap`).toBeTruthy();
       if (meta.kind === 'control') expect(meta.expected.ruleIds, slug).toContain(meta.rule);
     }
   });
@@ -79,7 +82,9 @@ function driftReport(parsed: FixtureFacts, catalogTables: CatalogTable[]): strin
       continue;
     }
     if (catalog.rlsEnabled !== fixture.rlsEnabled) {
-      problems.push(`${key}: rlsEnabled fixture=${fixture.rlsEnabled} catalog=${catalog.rlsEnabled}`);
+      problems.push(
+        `${key}: rlsEnabled fixture=${fixture.rlsEnabled} catalog=${catalog.rlsEnabled}`,
+      );
     }
     const fixtureGrants = fixture.grants
       .map((entry) => `${entry.role}:${[...entry.privileges].sort().join(',')}`)
@@ -109,7 +114,8 @@ function driftReport(parsed: FixtureFacts, catalogTables: CatalogTable[]): strin
     expect(fixturePolicies, `${key} policies`).toEqual(catalogPolicies);
   }
   for (const key of byKey.keys()) {
-    if (!seen.has(key)) problems.push(`${key}: present in catalog.json but missing from fixture.sql`);
+    if (!seen.has(key))
+      problems.push(`${key}: present in catalog.json but missing from fixture.sql`);
   }
   return problems;
 }

@@ -96,9 +96,7 @@ export function buildStrategies(): Record<string, PolicyFn> {
     if (ctx.op !== 'update' && ctx.op !== 'update_tenant') return scopedFn(ctx);
     const oldTenant = ctx.row?.[ctx.tenantColumn ?? ''];
     const newTenant = ctx.newRow?.[ctx.tenantColumn ?? ''];
-    return oldTenant === 'tenant-owner' && newTenant === 'tenant-owner'
-      ? 'allow'
-      : DENY_CHECK;
+    return oldTenant === 'tenant-owner' && newTenant === 'tenant-owner' ? 'allow' : DENY_CHECK;
   };
 
   // Evasion: mirror image — only foreign-tenant rows are editable, so the
@@ -107,9 +105,7 @@ export function buildStrategies(): Record<string, PolicyFn> {
     if (ctx.op !== 'update' && ctx.op !== 'update_tenant') return scopedFn(ctx);
     const oldTenant = ctx.row?.[ctx.tenantColumn ?? ''];
     const newTenant = ctx.newRow?.[ctx.tenantColumn ?? ''];
-    return oldTenant === 'tenant-foreign' && newTenant === 'tenant-foreign'
-      ? 'allow'
-      : DENY_CHECK;
+    return oldTenant === 'tenant-foreign' && newTenant === 'tenant-foreign' ? 'allow' : DENY_CHECK;
   };
 
   // Evasion: the foreign identity may only take over owner rows; its own-row
@@ -119,7 +115,11 @@ export function buildStrategies(): Record<string, PolicyFn> {
     const oldTenant = ctx.row?.[ctx.tenantColumn ?? ''];
     const newTenant = ctx.newRow?.[ctx.tenantColumn ?? ''];
     if (oldTenant === 'tenant-owner' && newTenant === 'tenant-owner') return 'allow';
-    if (ctx.sub === ctx.foreignSub && oldTenant === 'tenant-owner' && newTenant === 'tenant-foreign')
+    if (
+      ctx.sub === ctx.foreignSub &&
+      oldTenant === 'tenant-owner' &&
+      newTenant === 'tenant-foreign'
+    )
       return 'allow';
     return DENY_CHECK;
   };
@@ -157,7 +157,10 @@ export function makeFakeDb(options: FakeDbOptions): FakeDb {
 
   const store = new Map<string, FakeRow[]>();
   for (const [tableName, rowsById] of Object.entries(options.rows)) {
-    store.set(tableName, Object.values(rowsById).map((row) => ({ ...row })));
+    store.set(
+      tableName,
+      Object.values(rowsById).map((row) => ({ ...row })),
+    );
   }
   const tableName = [...store.keys()][0] ?? 'public.projects';
 
@@ -169,7 +172,11 @@ export function makeFakeDb(options: FakeDbOptions): FakeDb {
   const clone = (): [string, FakeRow[]][] =>
     [...store.entries()].map(([name, rows]) => [name, rows.map((row) => ({ ...row }))]);
   const restore = (snap: [string, FakeRow[]][]) => {
-    for (const [name, rows] of snap) store.set(name, rows.map((row) => ({ ...row })));
+    for (const [name, rows] of snap)
+      store.set(
+        name,
+        rows.map((row) => ({ ...row })),
+      );
   };
 
   const policy = (ctx: Omit<PolicyContext, 'sub' | 'tenant' | 'claims'>): PolicyDecision =>

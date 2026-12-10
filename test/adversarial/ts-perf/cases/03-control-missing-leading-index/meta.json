@@ -3,8 +3,6 @@
   "kind": "control",
   "description": "Configured tenantColumn with no index leading on it must be flagged by TS-PERF-002.",
   "expected": {
-    "ruleIds": [
-      "TS-PERF-002"
-    ]
+    "ruleIds": ["TS-PERF-002"]
   }
 }

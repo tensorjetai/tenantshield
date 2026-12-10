@@ -74,9 +74,7 @@ function loadCases(): Case[] {
     .map((name) => ({
       name,
       meta: JSON.parse(readFileSync(resolve(FIXTURES, name, 'meta.json'), 'utf8')) as Meta,
-      fixture: JSON.parse(
-        readFileSync(resolve(FIXTURES, name, 'fixture.json'), 'utf8'),
-      ) as Fixture,
+      fixture: JSON.parse(readFileSync(resolve(FIXTURES, name, 'fixture.json'), 'utf8')) as Fixture,
     }));
 }
 
@@ -86,7 +84,10 @@ const DUAL_ID = '33333333-3333-3333-3333-333333333333';
 const TABLE = 'public.projects';
 
 function buildConfig(fixture: Fixture): TenantShieldConfig {
-  const identities: Record<string, { role: 'authenticated'; userId: string; claims: Record<string, unknown> }> = {
+  const identities: Record<
+    string,
+    { role: 'authenticated'; userId: string; claims: Record<string, unknown> }
+  > = {
     owner: { role: 'authenticated', userId: OWNER_ID, claims: { org_id: 'tenant-owner' } },
     foreign: { role: 'authenticated', userId: FOREIGN_ID, claims: { org_id: 'tenant-foreign' } },
   };
@@ -149,8 +150,16 @@ function buildSnapshot(): CatalogSnapshot {
 function defaultRows(): Record<string, Record<string, FakeRow>> {
   return {
     [TABLE]: {
-      owner: { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', org_id: 'tenant-owner', name: 'owner row' },
-      foreign: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', org_id: 'tenant-foreign', name: 'foreign row' },
+      owner: {
+        id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        org_id: 'tenant-owner',
+        name: 'owner row',
+      },
+      foreign: {
+        id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        org_id: 'tenant-foreign',
+        name: 'foreign row',
+      },
     },
   };
 }
@@ -207,7 +216,11 @@ describe('TS-DYN adversarial corpus', () => {
               ? { canBypassRls: c.fixture.roleAttrs.canBypassRls }
               : {}),
           });
-          const identity: DynamicIdentity = { role: 'authenticated', userId: OWNER_ID, claims: { org_id: 'tenant-owner' } };
+          const identity: DynamicIdentity = {
+            role: 'authenticated',
+            userId: OWNER_ID,
+            claims: { org_id: 'tenant-owner' },
+          };
           await expect(establishIdentity(db, identity)).rejects.toBeInstanceOf(DatabaseSafetyError);
         } else {
           // fixture-sql
@@ -230,7 +243,11 @@ describe('TS-DYN adversarial corpus', () => {
             rows: defaultRows(),
             strategy: 'scoped',
           });
-          const identity: DynamicIdentity = { role: 'authenticated', userId: OWNER_ID, claims: { org_id: 'tenant-owner' } };
+          const identity: DynamicIdentity = {
+            role: 'authenticated',
+            userId: OWNER_ID,
+            claims: { org_id: 'tenant-owner' },
+          };
           await expect(establishIdentity(db, identity)).resolves.toBeUndefined();
         } else {
           for (const sql of c.fixture.sql ?? [])

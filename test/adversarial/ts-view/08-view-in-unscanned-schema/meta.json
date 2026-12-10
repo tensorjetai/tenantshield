@@ -13,9 +13,7 @@
     "ruleIds": []
   },
   "want": {
-    "ruleIds": [
-      "TS-VIEW-001"
-    ]
+    "ruleIds": ["TS-VIEW-001"]
   },
   "gap": {
     "class": "recall",

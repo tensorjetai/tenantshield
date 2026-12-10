@@ -37,16 +37,12 @@
           "isNullable": false
         }
       ],
-      "primaryKey": [
-        "id"
-      ],
+      "primaryKey": ["id"],
       "foreignKeys": [],
       "grants": [
         {
           "role": "service_role",
-          "privileges": [
-            "select"
-          ]
+          "privileges": ["select"]
         }
       ],
       "policies": [
@@ -54,9 +50,7 @@
           "name": "legacy_select",
           "command": "select",
           "permissive": true,
-          "roles": [
-            "authenticated"
-          ],
+          "roles": ["authenticated"],
           "usingExpression": "org_id = (select u.raw_user_meta_data ->> 'org_id' from auth.users u where u.id = auth.uid())::uuid and auth.role() = 'authenticated'",
           "checkExpression": null
         }
@@ -64,9 +58,7 @@
       "indexes": [
         {
           "name": "invoices_org_id_idx",
-          "columns": [
-            "org_id"
-          ]
+          "columns": ["org_id"]
         }
       ]
     }
