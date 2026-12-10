@@ -456,9 +456,7 @@ function lacksEffectiveWriteCheck(policy: CatalogTable['policies'][number]): boo
   // wave-2b P3/G3: a WITH CHECK that is unconditional-without-tenant-binding (bare
   // null-checks, true, auth-presence only) does not stop writes into any tenant.
   if (policy.command === 'insert')
-    return (
-      policy.checkExpression === null || isUnconditionalConjunction(policy.checkExpression)
-    );
+    return policy.checkExpression === null || isUnconditionalConjunction(policy.checkExpression);
   if (policy.command !== 'update' && policy.command !== 'all') return false;
   const effectiveCheck = policy.checkExpression ?? policy.usingExpression;
   return effectiveCheck === null || isUnconditionalConjunction(effectiveCheck);
@@ -1103,8 +1101,7 @@ function performanceRules(ctx: StaticRuleContext): Finding[] {
           // Tenant-column inference: optional schema/table prefix, bare names included
           // (G1: the old [a-z_][\w$]* prefix made bare tenant_id/org_id unmatchable),
           // and both operand orders (G2: auth.uid() = col as well as col = auth.uid()).
-          const tenantName =
-            '(?:[a-z_][\\w$]*_)?(?:tenant|org(?:anization)?)(?:_id)?';
+          const tenantName = '(?:[a-z_][\\w$]*_)?(?:tenant|org(?:anization)?)(?:_id)?';
           return (
             normalized.match(
               new RegExp(`\\b(${tenantName})\\s*=\\s*(?:\\(\\s*select\\s+)?auth\\s*\\.`, 'i'),

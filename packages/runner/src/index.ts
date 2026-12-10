@@ -1530,10 +1530,7 @@ export async function runDynamicTests(
             `Reverse tenant-reassignment case errored for ${schema}.${resourceName} UPDATE; result is inconclusive.`,
           );
         }
-        if (
-          reverseReassignment.status === 'failed' &&
-          reverseReassignment.observed === 'allowed'
-        ) {
+        if (reverseReassignment.status === 'failed' && reverseReassignment.observed === 'allowed') {
           findings.push(dynamicFinding(reverseReassignment, schema, resourceName));
         }
 
