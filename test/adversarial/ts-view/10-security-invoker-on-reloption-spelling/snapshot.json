@@ -104,7 +104,7 @@
     {
       "schema": "public",
       "name": "v_org_invoices_si",
-      "securityInvoker": false,
+      "securityInvoker": true,
       "grants": [
         {
           "role": "authenticated",

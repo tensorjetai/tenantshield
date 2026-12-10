@@ -1,9 +1,11 @@
 {
   "family": "ts-perf",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "description": "Canonical bare org_id = (select auth.jwt() ...) with no index, no config resource.",
   "expected": {
-    "ruleIds": [],
-    "gap": "Root cause: same regex defect as case 15 (packages/rules/src/index.ts:1092): bare org_id does not match [a-z_][\\w$]*(?:tenant|org(?:anization)?_id). The existing unit test only exercises TS-PERF-002 via config resources[].tenantColumn, so the broken inference path is untested. Fix: same as case 15."
+    "ruleIds": [
+      "TS-PERF-002"
+    ],
+    "note": "FIXED 2026-12-09 (wave-2b P2/G1): tenant-column inference accepts bare tenant_id/org_id (optional prefix)."
   }
 }

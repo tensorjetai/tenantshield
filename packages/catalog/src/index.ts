@@ -133,7 +133,11 @@ ORDER BY n.nspname, c.relname`;
 
 const VIEWS_QUERY = `
 SELECT n.nspname AS schema_name, c.relname AS view_name,
-       COALESCE(c.relkind = 'v' AND 'security_invoker=true' = ANY(c.reloptions), false) AS security_invoker,
+       COALESCE(
+         c.relkind = 'v'
+         AND c.reloptions::text ~* '(^|[,{])\s*security_invoker\s*=\s*(true|on|t|1|yes)(?=[,}])',
+         false
+       ) AS security_invoker,
        c.relkind = 'm' AS is_materialized
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace

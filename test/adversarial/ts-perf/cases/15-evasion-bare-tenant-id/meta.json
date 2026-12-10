@@ -1,9 +1,11 @@
 {
   "family": "ts-perf",
-  "kind": "evasion",
+  "kind": "evasion-fixed",
   "description": "Canonical bare tenant_id = (select auth.uid()) with no index, no config resource.",
   "expected": {
-    "ruleIds": [],
-    "gap": "Root cause: the inference regex at packages/rules/src/index.ts:1092 cannot match bare tenant_id: [a-z_][\\w$]* consumes the first character, then the suffix alternation (tenant|org(?:anization)?_id) must match the remainder, so \"tenant_id\" (t + \"enant_id\") never matches. Only prefixed forms like app_org_id or names ending in bare \"tenant\" (no _id) match. Fix: change the suffix group to (?:tenant|org(?:anization)?)(?:_id)? so bare tenant_id/org_id/organization_id match."
+    "ruleIds": [
+      "TS-PERF-002"
+    ],
+    "note": "FIXED 2026-12-09 (wave-2b P2/G1): tenant-column inference accepts bare tenant_id/org_id (optional prefix)."
   }
 }

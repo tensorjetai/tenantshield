@@ -1,0 +1,10 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion-fixed",
+  "description": "Quoted identifiers on the left: \"auth\".\"uid\"() = tenant_id with no leading index. FIXED 2026-12-09 (wave-2b P2/G6): double-quoted identifiers are normalized before inference.",
+  "expected": {
+    "ruleIds": [
+      "TS-PERF-002"
+    ]
+  }
+}

@@ -1086,12 +1086,26 @@ function performanceRules(ctx: StaticRuleContext): Finding[] {
       table.policies
         .flatMap((policy) => [policy.usingExpression, policy.checkExpression])
         .filter((value): value is string => Boolean(value))
-        .map(
-          (expression) =>
-            expression.match(
-              /\b([a-z_][\w$]*(?:tenant|org(?:anization)?_id))\s*=\s*(?:\(\s*select\s+)?auth\s*\./i,
-            )?.[1],
-        )
+        .map((expression) => {
+          // Normalize quoted identifiers ("auth"."uid"(), "tenant_id") before matching.
+          const normalized = expression.replace(/"([^"]+)"/g, '$1');
+          // Tenant-column inference: optional schema/table prefix, bare names included
+          // (G1: the old [a-z_][\w$]* prefix made bare tenant_id/org_id unmatchable),
+          // and both operand orders (G2: auth.uid() = col as well as col = auth.uid()).
+          const tenantName =
+            '(?:[a-z_][\\w$]*_)?(?:tenant|org(?:anization)?)(?:_id)?';
+          return (
+            normalized.match(
+              new RegExp(`\\b(${tenantName})\\s*=\\s*(?:\\(\\s*select\\s+)?auth\\s*\\.`, 'i'),
+            )?.[1] ??
+            normalized.match(
+              new RegExp(
+                `(?:\\(\\s*select\\s+)?auth\\s*\\.\\s*uid\\s*\\(\\s*\\)\\)?\\s*=[^=]*?\\b(${tenantName})\\b`,
+                'i',
+              ),
+            )?.[1]
+          );
+        })
         .find(Boolean);
     if (
       inferredTenant &&
