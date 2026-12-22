@@ -1,0 +1,15 @@
+{
+  "family": "ts-fn",
+  "id": "FN-P3",
+  "kind": "precision",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function with an unsafe search_path granted only to a non-Data-API role (dashboard_role); executeRoles is empty, so the function is unreachable by the Data API and no finding may be produced.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": { "findings": [] },
+  "want": null,
+  "gap": null
+}

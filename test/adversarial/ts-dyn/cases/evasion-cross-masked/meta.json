@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "FIXED (G1): owner-rows-stay UPDATE policy leaks cross-tenant updates; the cross probe now runs even when the foreign own-row control fails 42501."
+}

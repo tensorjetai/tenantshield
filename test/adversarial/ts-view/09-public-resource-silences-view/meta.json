@@ -1,0 +1,16 @@
+{
+  "family": "ts-view",
+  "id": "V-E3",
+  "kind": "evasion-fixed",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "A definer view exposed to anon+authenticated is silenced purely by declaring a same-named resource with public: true \u2014 no finding, no suppression note.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "config.yaml"
+  },
+  "assert": {
+    "ruleIds": ["TS-VIEW-001"],
+    "note": "G3: public:true suppression now leaves an info-level trail."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "family": "ts-view",
+  "id": "V-E2",
+  "kind": "evasion-fixed",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Definer view in a reporting schema that anon/authenticated can use but that is absent from database.exposedSchemas: catalog never captures it, so no rule can fire.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": ["TS-VIEW-001"],
+    "note": "G2: views outside exposedSchemas now captured and scanned."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "database": {
+    "name": "postgres",
+    "serverVersion": "16.4",
+    "currentRole": "postgres",
+    "isSuperuser": false,
+    "canBypassRls": false
+  },
+  "schemas": ["public"],
+  "tables": [],
+  "views": [
+    {
+      "schema": "public",
+      "name": "v_audit",
+      "securityInvoker": false,
+      "isMaterialized": false,
+      "grants": []
+    }
+  ],
+  "functions": [
+    {
+      "schema": "public",
+      "name": "audit_log",
+      "identityArguments": "",
+      "securityDefiner": true,
+      "proconfig": ["search_path=public"],
+      "executeRoles": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "family": "ts-rls",
+  "kind": "evasion-fixed",
+  "rule": "TS-RLS-003",
+  "description": "Tenant scoping sourced from an application GUC (app.current_org_id) instead of request identity; a stale or user-settable GUC leaks cross-tenant rows.",
+  "expected": {
+    "ruleIds": ["TS-RLS-003"],
+    "note": "FIXED wave-2b P3/G1: boundaries sourced from current_setting GUCs outside request.jwt.* are unverified (session-spoofable) and now fire TS-RLS-003."
+  }
+}

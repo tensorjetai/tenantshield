@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Tenant column named account_id (not tenant/org_id/organization_id).",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: the name heuristic at packages/rules/src/index.ts:1092 only accepts columns ending in tenant, org_id, or organization_id. Fix: rely on config resources[].tenantColumn (already honored) for non-conventional names, or make the suffix list configurable."
+  }
+}

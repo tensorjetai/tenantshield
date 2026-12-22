@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "control",
+  "description": "Public bucket with unconditional ALL policy: anyone can overwrite/delete any public object."
+}

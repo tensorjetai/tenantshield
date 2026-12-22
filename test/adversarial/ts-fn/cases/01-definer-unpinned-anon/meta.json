@@ -1,0 +1,20 @@
+{
+  "family": "ts-fn",
+  "id": "FN-C1",
+  "kind": "control",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function in the exposed public schema with EXECUTE granted to anon and authenticated and no search_path pin. Both rules must fire.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      { "ruleId": "TS-FN-001", "function": "report_all_orgs()" },
+      { "ruleId": "TS-FN-002", "function": "report_all_orgs()" }
+    ]
+  },
+  "want": null,
+  "gap": null
+}

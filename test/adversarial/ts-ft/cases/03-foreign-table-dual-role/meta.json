@@ -1,0 +1,22 @@
+{
+  "family": "ts-ft",
+  "id": "FT-C3",
+  "kind": "control",
+  "rule": "TS-FT-001",
+  "description": "Foreign table granted to both anon and authenticated. One finding, merged role list \"anon, authenticated\".",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      {
+        "table": "ft_shared_catalog",
+        "role": "anon, authenticated"
+      }
+    ]
+  },
+  "want": null,
+  "gap": null
+}

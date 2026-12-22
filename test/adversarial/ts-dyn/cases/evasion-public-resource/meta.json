@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "FIXED (G2): a resource marked public:true is now dynamically tested; a fully broken leak-all policy on it is reported."
+}

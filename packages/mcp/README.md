@@ -16,7 +16,7 @@ TenantShield MCP connects AI coding agents—including Cursor, Claude Code, Wind
 Add TenantShield MCP to Claude Code with a single command:
 
 ```bash
-claude mcp add tenantshield -- npx --yes tenantshield-mcp@0.2.3
+claude mcp add tenantshield -- npx --yes tenantshield-mcp@0.3.0
 ```
 
 ### 2. Cursor (`.cursor/mcp.json` or `~/.cursor/mcp.json`)
@@ -28,7 +28,7 @@ Add the server to your project or global Cursor configuration:
   "mcpServers": {
     "tenantshield": {
       "command": "npx",
-      "args": ["--yes", "tenantshield-mcp@0.2.3"],
+      "args": ["--yes", "tenantshield-mcp@0.3.0"],
       "env": {
         "TENANTSHIELD_DATABASE_URL": "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       }
@@ -44,7 +44,7 @@ Add the server to your project or global Cursor configuration:
   "mcpServers": {
     "tenantshield": {
       "command": "npx",
-      "args": ["--yes", "tenantshield-mcp@0.2.3"],
+      "args": ["--yes", "tenantshield-mcp@0.3.0"],
       "env": {
         "TENANTSHIELD_DATABASE_URL": "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       }
@@ -141,7 +141,7 @@ Create or update `.cursor/mcp.json` in your repository root:
   "mcpServers": {
     "tenantshield": {
       "command": "npx",
-      "args": ["--yes", "tenantshield-mcp@0.2.3"],
+      "args": ["--yes", "tenantshield-mcp@0.3.0"],
       "env": {
         "TENANTSHIELD_DATABASE_URL": "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       }
@@ -159,7 +159,7 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
   "mcpServers": {
     "tenantshield": {
       "command": "npx",
-      "args": ["--yes", "tenantshield-mcp@0.2.3"],
+      "args": ["--yes", "tenantshield-mcp@0.3.0"],
       "env": {
         "TENANTSHIELD_DATABASE_URL": "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       }
@@ -190,7 +190,7 @@ Once configured, your AI coding agent can autonomously verify security boundarie
 ## Safety Model & Non-Production Policy
 
 - **Local Targets Only**: `tenantshield-mcp` connects only to local database targets (`127.0.0.1` / `localhost`). Remote hosts are refused.
-- **Production Name Guard**: Connection strings containing production markers (`prod`, `live`, `primary`, etc.) fail closed immediately.
+- **Production Name Guard**: when `productionMarkers` is configured, connection strings matching a marker are refused for dynamic (`test`) cases; read-only `scan` catalog analysis is not gated. The marker list is opt-in — starter configs ship it empty, and `examples/secure` demonstrates a configured guard.
 - **Zero Raw Data Exposure**: All connection strings, JWT tokens, and sensitive tenant column values are sanitized and redacted before being delivered via JSON-RPC.
 - **Rollback Discipline**: Fixtures and dynamic attacks run within savepoint rollbacks; test rows are never permanently committed. Note that sequence values advance and external HTTP triggers are not undone by transaction rollbacks. Always use disposable or ephemeral local databases.
 

@@ -1,0 +1,28 @@
+{
+  "family": "ts-fn",
+  "id": "FN-E5",
+  "kind": "evasion-fixed",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function pinned to search_path=\"Pg_Catalog\" (quoted, mixed case): a distinct, attacker-creatable schema, not pg_catalog. TS-FN-002 dequotes and lowercases the value and treats the pin as safe.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      {
+        "ruleId": "TS-FN-001",
+        "function": "quoted_path()"
+      },
+      {
+        "ruleId": "TS-FN-002",
+        "function": "quoted_path()"
+      }
+    ]
+  },
+  "expected": {
+    "ruleIds": ["TS-FN-002"],
+    "note": "FIXED wave-2b P3/fn-GAP-5: search_path elements compared literally; quoted/cased elements are unsafe."
+  }
+}

@@ -1,0 +1,1 @@
+CREATE POLICY tenant_docs ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'docs' AND (auth.jwt() -> 'app_metadata' ->> 'tenant_id') = current_setting('request.jwt.claims', true)::json ->> 'tenant_id');

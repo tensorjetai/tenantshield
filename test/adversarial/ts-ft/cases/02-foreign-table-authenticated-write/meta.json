@@ -1,0 +1,22 @@
+{
+  "family": "ts-ft",
+  "id": "FT-C2",
+  "kind": "control",
+  "rule": "TS-FT-001",
+  "description": "Foreign table with GRANT ALL (select/insert/update/delete/truncate) to authenticated. Write access must flag too.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      {
+        "table": "ft_audit_log",
+        "role": "authenticated"
+      }
+    ]
+  },
+  "want": null,
+  "gap": null
+}
