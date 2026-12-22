@@ -1,0 +1,1 @@
+-- public bucket 'assets', grants: anon SELECT; no storage.objects policies

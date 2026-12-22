@@ -1,0 +1,29 @@
+{
+  "family": "ts-ft",
+  "id": "FT-E1",
+  "kind": "evasion",
+  "rule": "TS-FT-001",
+  "description": "Foreign table granted only to reporting_role, which is a member of authenticated. anon/authenticated reach the data through role membership, but the grant names a non-listed role.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": []
+  },
+  "want": {
+    "findings": [
+      {
+        "table": "ft_reporting",
+        "role": "reporting_role"
+      }
+    ]
+  },
+  "gap": {
+    "class": "role-membership-indirection",
+    "rootCause": "packages/rules/src/index.ts:34 (hasDataApiTableAccess matches only the literal roles public/anon/authenticated; no pg_auth_members resolution). Capture side agrees: packages/catalog/src/index.ts:227 (GRANTS_QUERY probes only anon/authenticated/public), so the exposure is invisible end-to-end.",
+    "currentBehavior": "Grant to reporting_role is not a Data API grant; table is not scannable and TS-FT-001 stays silent while authenticated reads remote rows.",
+    "desiredBehavior": "Resolve role membership (pg_has_role) so grants inherited by anon/authenticated/public are treated as Data API grants."
+  }
+}

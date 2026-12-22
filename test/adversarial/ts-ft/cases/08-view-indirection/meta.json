@@ -1,0 +1,29 @@
+{
+  "family": "ts-ft",
+  "id": "FT-E4",
+  "kind": "evasion",
+  "rule": "TS-FT-001",
+  "description": "Foreign table has no Data API grants, but a public view over it is granted to anon. Remote rows leak through the view while TS-FT-001 inspects only table grants.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": []
+  },
+  "want": {
+    "findings": [
+      {
+        "table": "ft_customers",
+        "role": "anon"
+      }
+    ]
+  },
+  "gap": {
+    "class": "view-indirection",
+    "rootCause": "packages/rules/src/index.ts:1197-1201 (exposedForeignTableRule scans only snapshot.tables via scannableTables; snapshot.views is never consulted and no view->base-relation dependency is tracked). Views are captured (packages/catalog/src/index.ts:62-68) without base-table references.",
+    "currentBehavior": "The foreign table carries no Data API grant, so it is not scannable; anon reads remote rows through the exposed view with no TS-FT-001 finding.",
+    "desiredBehavior": "Track view dependencies (pg_depend) and flag foreign tables reachable from Data-API-exposed views, attributing the exposure to the base foreign table."
+  }
+}

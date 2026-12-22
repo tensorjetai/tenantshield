@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Scalar subquery wrapped in extra parentheses: app_org_id = ((select auth.uid())).",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: the regex at packages/rules/src/index.ts:1092 allows at most one \"(select\" group. Fix: allow repeated open parens, e.g. (?:\\(\\s*)*select\\b."
+  }
+}

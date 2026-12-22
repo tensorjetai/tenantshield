@@ -1,0 +1,28 @@
+{
+  "family": "ts-fn",
+  "id": "FN-E2",
+  "kind": "evasion-fixed",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function pinned to pg_catalog, pg_temp whose body uses unqualified object names; pg_temp lets any role shadow those names. TS-FN-001 fires (exposed definer) but TS-FN-002 treats the pin as safe.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      {
+        "ruleId": "TS-FN-001",
+        "function": "sync_orders()"
+      },
+      {
+        "ruleId": "TS-FN-002",
+        "function": "sync_orders()"
+      }
+    ]
+  },
+  "expected": {
+    "ruleIds": ["TS-FN-002"],
+    "note": "FIXED wave-2b P3/fn-GAP-2: pg_temp removed from the SECURITY DEFINER search_path allowlist."
+  }
+}

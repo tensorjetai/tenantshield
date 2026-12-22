@@ -1,0 +1,16 @@
+{
+  "family": "ts-view",
+  "id": "V-E6",
+  "kind": "evasion-fixed",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "One view exposed to public + anon + authenticated produces a single merged finding (role = \"anon, authenticated, public\"); there is no per-role finding and no dynamic (TS-DYN) counterpart, so per-role remediation/verification is impossible.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": ["TS-VIEW-001", "TS-VIEW-001", "TS-VIEW-001"],
+    "note": "G4: one finding per exposed role (public, anon, authenticated)."
+  }
+}

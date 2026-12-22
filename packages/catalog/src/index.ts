@@ -94,6 +94,7 @@ export const catalogSnapshotSchema = z.object({
   tables: z.array(catalogTableSchema),
   fixtureTables: z.array(catalogTableSchema).optional(),
   views: z.array(catalogViewSchema),
+  unscannedViewSchemas: z.array(z.string()).optional(),
   functions: z.array(catalogFunctionSchema),
   storageBuckets: z
     .array(z.object({ id: z.string(), name: z.string(), isPublic: z.boolean() }))
@@ -133,11 +134,22 @@ ORDER BY n.nspname, c.relname`;
 
 const VIEWS_QUERY = `
 SELECT n.nspname AS schema_name, c.relname AS view_name,
-       COALESCE(c.relkind = 'v' AND 'security_invoker=true' = ANY(c.reloptions), false) AS security_invoker,
+       COALESCE(
+         c.relkind = 'v'
+         AND c.reloptions::text ~* '(^|[,{])\\s*security_invoker\\s*=\\s*(true|on|t|1|yes)(?=[,}])',
+         false
+       ) AS security_invoker,
        c.relkind = 'm' AS is_materialized
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE c.relkind IN ('v', 'm') AND n.nspname = ANY($1::text[])
+WHERE c.relkind IN ('v', 'm')
+  AND (n.nspname = ANY($1::text[])
+    OR (n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+        AND EXISTS (
+          SELECT 1 FROM pg_roles r
+          WHERE r.rolname IN ('anon', 'authenticated')
+            AND has_schema_privilege(r.oid, n.oid, 'USAGE')
+        )))
 ORDER BY n.nspname, c.relname`;
 
 const COLUMNS_QUERY = `
@@ -422,11 +434,16 @@ async function readCatalogSnapshot(
   const databaseResult = await client.query(DATABASE_QUERY);
   const tablesResult = await client.query(TABLES_QUERY, tableSchemaValues);
   const viewsResult = await client.query(VIEWS_QUERY, exposedSchemaValues);
+  // wave-2d strict-review R2-C: VIEWS_QUERY captures views in anon/authenticated-usable
+  // unexposed schemas; without extending the grant schema set, GRANTS_QUERY can never
+  // attach rows to them and the view rule silences genuinely reachable views.
+  const viewSchemas = new Set(viewsResult.rows.map((row) => String(row['schema_name'])));
+  const grantSchemaValues = [[...new Set([...capturedSchemas, ...viewSchemas])]];
   const columnsResult = await client.query(COLUMNS_QUERY, tableSchemaValues);
   const primaryKeysResult = await client.query(PRIMARY_KEYS_QUERY, tableSchemaValues);
   const indexesResult = await client.query(INDEXES_QUERY, schemaValues);
   const foreignKeysResult = await client.query(FOREIGN_KEYS_QUERY, tableSchemaValues);
-  const grantsResult = await client.query(GRANTS_QUERY, schemaValues);
+  const grantsResult = await client.query(GRANTS_QUERY, grantSchemaValues);
   const policiesResult = await client.query(POLICIES_QUERY, schemaValues);
   const policyReferencesResult = await client.query(POLICY_REFERENCES_QUERY, schemaValues);
   const functionsResult = await client.query(FUNCTIONS_QUERY, exposedSchemaValues);
@@ -567,6 +584,13 @@ async function readCatalogSnapshot(
         }
       : {}),
     views: [...views.values()],
+    unscannedViewSchemas: [
+      ...new Set(
+        [...views.values()]
+          .map((view) => view.schema)
+          .filter((schema) => !exposedSchemas.includes(schema)),
+      ),
+    ],
     functions: functionsResult.rows.map((row) => ({
       schema: String(row['schema_name']),
       name: String(row['function_name']),

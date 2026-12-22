@@ -1,0 +1,22 @@
+{
+  "family": "ts-ft",
+  "id": "FT-C1",
+  "kind": "control",
+  "rule": "TS-FT-001",
+  "description": "Foreign table in the exposed public schema with SELECT granted to anon. Baseline exposure the family must flag.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      {
+        "table": "ft_orders",
+        "role": "anon"
+      }
+    ]
+  },
+  "want": null,
+  "gap": null
+}

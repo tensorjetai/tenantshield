@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "control",
+  "description": "Public bucket relying on a uid-bound SELECT policy for downloads: public URLs bypass RLS, giving a false sense of protection."
+}

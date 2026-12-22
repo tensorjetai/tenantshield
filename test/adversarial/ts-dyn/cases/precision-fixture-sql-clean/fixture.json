@@ -1,0 +1,7 @@
+{
+  "check": "fixture-sql",
+  "sql": [
+    "INSERT INTO public.projects (id, org_id) VALUES (gen_random_uuid(), 't')",
+    "UPDATE public.projects SET name = 'x' WHERE org_id = 't'"
+  ]
+}

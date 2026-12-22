@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "FIXED (G5): SQLSTATE 21000 on the cross probe now maps to a TS-DYN-SUBQUERY finding regardless of scenario."
+}

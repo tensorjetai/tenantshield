@@ -132,8 +132,14 @@ describe('static rule pack', () => {
     expect(findings.map((item) => item.ruleId)).toContain('TS-RLS-010');
     expect(findings.map((item) => item.ruleId)).toContain('TS-FN-002');
     expect(findings.map((item) => item.ruleId)).toContain('TS-PERF-002');
+    // wave-2d strict-review R1-M3: a definer trigger function is NOT an "exposed
+    // SECURITY DEFINER function" (TS-FN-001) — its write-path risk is the search_path
+    // (TS-FN-002), which fires here because trigger_fn pins nothing.
     expect(findings).not.toContainEqual(
       expect.objectContaining({ ruleId: 'TS-FN-001', function: 'trigger_fn()' }),
+    );
+    expect(findings).toContainEqual(
+      expect.objectContaining({ ruleId: 'TS-FN-002', function: 'trigger_fn()' }),
     );
   });
 

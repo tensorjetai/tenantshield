@@ -1,0 +1,17 @@
+{
+  "family": "ts-view",
+  "id": "V-P1",
+  "kind": "precision",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "security_invoker=true view (literal reloption spelling) granted to authenticated must not fire.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": null,
+  "gap": null
+}

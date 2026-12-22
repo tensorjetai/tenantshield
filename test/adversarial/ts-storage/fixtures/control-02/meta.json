@@ -1,0 +1,5 @@
+{
+  "family": "TS-STORAGE",
+  "kind": "control",
+  "description": "Private bucket whose INSERT policy check is unconditional (WITH CHECK (true)): any user can insert arbitrary objects."
+}

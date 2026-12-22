@@ -1,0 +1,6 @@
+{
+  "check": "establish-identity",
+  "roleAttrs": {
+    "canBypassRls": true
+  }
+}

@@ -12,3 +12,6 @@ artifacts/
 .dev.vars.*
 .wrangler/
 tenantshield-report.*
+
+# Local Serena/LSP tool state
+.serena/

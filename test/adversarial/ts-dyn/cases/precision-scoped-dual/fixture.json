@@ -1,0 +1,9 @@
+{
+  "check": "dynamic-run",
+  "strategy": "scoped-dual",
+  "testOperations": ["select"],
+  "dualMember": true,
+  "expect": {
+    "complete": true
+  }
+}

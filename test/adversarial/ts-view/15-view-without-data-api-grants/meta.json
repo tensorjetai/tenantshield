@@ -1,0 +1,17 @@
+{
+  "family": "ts-view",
+  "id": "V-P3",
+  "kind": "precision",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Definer view in an exposed schema with no grants at all must not fire.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": null,
+  "gap": null
+}

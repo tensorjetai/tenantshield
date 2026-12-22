@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "FIXED (G1): takeover-leak UPDATE policy leaks tenant takeover; the takeover probe now runs even when the foreign own-row control fails 42501."
+}

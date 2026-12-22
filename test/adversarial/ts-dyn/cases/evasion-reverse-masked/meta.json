@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "FIXED (G1): foreign-rows-only UPDATE policy leaks reverse-cross; the reverse-cross probe now runs even when the owner own-row control fails 42501."
+}
