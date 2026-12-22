@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "evasion",
+  "description": "INSERT policy is wide open but testOperations lists only 'select' (index.ts:1234); TS-DYN-INSERT never runs."
+}

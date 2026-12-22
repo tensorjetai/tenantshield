@@ -1,0 +1,25 @@
+{
+  "family": "ts-fn",
+  "id": "FN-E3",
+  "kind": "evasion",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function with an unsafe search_path and no direct Data API grant, invoked through an exposed security_invoker=false view. The executeRoles requirement hides the view-owner execution path.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": { "findings": [] },
+  "want": {
+    "findings": [
+      { "ruleId": "TS-FN-001", "function": "audit_log()" },
+      { "ruleId": "TS-FN-002", "function": "audit_log()" }
+    ]
+  },
+  "gap": {
+    "class": "view-owner-invocation",
+    "rootCause": "packages/rules/src/index.ts:1272 (TS-FN-001) and :841 (TS-FN-002) require fn.executeRoles to contain a Data API role; a function invoked through a security_invoker=false view executes with the view owner's privileges and needs no anon/authenticated grant, so executeRoles is empty and both rules skip it.",
+    "currentBehavior": "No finding; anon SELECTs public.v_audit and the definer body runs for them through the view owner.",
+    "desiredBehavior": "Treat functions referenced by exposed non-security-invoker views (or any owner-privileged execution path) as exposed."
+  }
+}

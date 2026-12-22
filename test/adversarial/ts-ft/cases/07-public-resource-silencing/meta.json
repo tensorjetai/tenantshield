@@ -1,0 +1,29 @@
+{
+  "family": "ts-ft",
+  "id": "FT-E3",
+  "kind": "evasion",
+  "rule": "TS-FT-001",
+  "description": "Foreign table named public.invoices shadowing a configured resource marked public: true. The public escape hatch silences TS-FT-001 even though foreign tables cannot have RLS.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "config.yaml"
+  },
+  "assert": {
+    "findings": []
+  },
+  "want": {
+    "findings": [
+      {
+        "table": "invoices",
+        "role": "anon"
+      }
+    ]
+  },
+  "gap": {
+    "class": "public-resource-escape-hatch",
+    "rootCause": "packages/rules/src/index.ts:1170 (!ctx.resourceFor(table)?.public skips the table before the isForeign filter at :1199). configuredResource at packages/rules/src/index.ts:24-31 matches by name+schema with public as default schema.",
+    "currentBehavior": "Any foreign table whose name/schema matches a public:true resource is silently exempt; foreign tables have no RLS, so the exemption removes the only protection.",
+    "desiredBehavior": "Apply the public:true exemption only to native tables; foreign tables with Data API grants should always be flagged regardless of resource config."
+  }
+}

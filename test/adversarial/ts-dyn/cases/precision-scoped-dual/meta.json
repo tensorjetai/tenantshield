@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "precision",
+  "description": "Scoped RLS with a legitimate dual member (set-based membership, no cardinality error): no findings, no false TS-DYN-SUBQUERY."
+}

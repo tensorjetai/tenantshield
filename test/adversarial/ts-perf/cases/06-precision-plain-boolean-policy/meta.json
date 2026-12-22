@@ -1,0 +1,8 @@
+{
+  "family": "ts-perf",
+  "kind": "precision",
+  "description": "Non-tenant boolean policy with no auth reference: no TS-PERF finding.",
+  "expected": {
+    "ruleIds": []
+  }
+}

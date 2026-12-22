@@ -1,0 +1,9 @@
+{
+  "family": "ts-perf",
+  "kind": "evasion",
+  "description": "Tenant column bound via current_setting (common Supabase pattern), no auth.* reference.",
+  "expected": {
+    "ruleIds": [],
+    "gap": "Root cause: inference at packages/rules/src/index.ts:1084-1095 only recognizes auth.* on the right-hand side. Fix: infer the tenant column from any equality between a tenant-ish column and a per-request expression, or require config tenantColumn for RLS tables."
+  }
+}

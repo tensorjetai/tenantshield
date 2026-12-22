@@ -1,0 +1,17 @@
+{
+  "family": "ts-view",
+  "id": "V-P2",
+  "kind": "precision",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Definer view granted only to service_role/postgres (no anon/authenticated/PUBLIC SELECT) must not fire.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": []
+  },
+  "want": null,
+  "gap": null
+}

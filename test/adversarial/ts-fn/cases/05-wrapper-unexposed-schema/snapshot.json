@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "database": {
+    "name": "postgres",
+    "serverVersion": "16.4",
+    "currentRole": "postgres",
+    "isSuperuser": false,
+    "canBypassRls": false
+  },
+  "schemas": ["app", "public"],
+  "tables": [],
+  "views": [],
+  "functions": [
+    {
+      "schema": "app",
+      "name": "dashboard",
+      "identityArguments": "",
+      "securityDefiner": false,
+      "executeRoles": ["anon"]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "family": "ts-view",
+  "id": "V-E2b",
+  "kind": "evasion-fixed",
+  "ruleFamily": "TS-VIEW-001",
+  "description": "Catalog-faithful companion of 08: with database.exposedSchemas unset, VIEWS_QUERY never returns the reporting view, so the snapshot contains no view at all and TS-VIEW-001 cannot even consider it.",
+  "files": {
+    "schema": "schema.sql",
+    "snapshot": "snapshot.json",
+    "config": "../config.yaml"
+  },
+  "assert": {
+    "ruleIds": ["TS-VIEW-001"],
+    "note": "G2: definer view in unscanned schema with Data API grants now captured and flagged."
+  }
+}

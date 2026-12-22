@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "evasion",
+  "description": "Scalar-subquery membership policy is never probed because no dualMemberIdentity is configured (index.ts:1389); TS-DYN-SUBQUERY cannot fire."
+}

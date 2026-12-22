@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "establishIdentity must refuse a superuser connection (DatabaseSafetyError)."
+}

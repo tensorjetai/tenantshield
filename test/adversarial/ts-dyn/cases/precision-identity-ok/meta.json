@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "precision",
+  "description": "establishIdentity resolves cleanly when pg_roles and auth.uid()/auth.jwt() match the configured identity."
+}

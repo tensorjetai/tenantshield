@@ -1,0 +1,5 @@
+{
+  "family": "TS-DYN",
+  "kind": "control",
+  "description": "Broken DELETE policy (USING true) lets a foreign identity delete the owner row; TS-DYN-DELETE must fire."
+}

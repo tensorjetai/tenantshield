@@ -45,6 +45,10 @@ const REQUEST_IDENTITY_PATTERN =
 
 const BOOLEAN_CONNECTIVE_PATTERN = /\b(?:and|or|not)\b/;
 
+/** wave-2b P3 rls G1: current_setting GUCs outside request.jwt.* are session-spoofable
+ *  (any SQL in the session can set_config), so a boundary sourced from them is unverified. */
+const GUC_OUTSIDE_REQUEST = /current_setting\s*\(\s*['"](?!request\.jwt\.)/i;
+
 function topLevelOccurrences(expression: string, pattern: RegExp): TopLevelOccurrence[] {
   const occurrences: TopLevelOccurrence[] = [];
   const matcher = new RegExp(
@@ -225,6 +229,11 @@ function isUnconditionalConjunction(expression: string): boolean {
       if (!unwrapped) return false;
       if (unwrapped === 'true') return true;
       if (isAuthPresenceCheck(unwrapped)) return true;
+      // A bare `col IS [NOT] NULL` term never binds a row to the caller (wave-2b P3:
+      // ts-rls G3/G4 — null-check-only boundaries passed as tenant scoping). Conjunctions
+      // with a real tenant comparison still gate correctly: every() demands ALL terms be
+      // unconditional, so `tenant_id = auth.uid() AND deleted_at IS NULL` stays conditional.
+      if (/\bis\s+(?:not\s+)?null\b/i.test(unwrapped)) return true;
       const comparisonPatterns = [/\bis\s+not\s+distinct\s+from\b/, /=/];
       for (const pattern of comparisonPatterns) {
         for (const { index, text } of topLevelOccurrences(unwrapped, pattern)) {
@@ -448,9 +457,13 @@ function hasUnconditionalPolicyBoundary(policy: CatalogTable['policies'][number]
 
 function lacksEffectiveWriteCheck(policy: CatalogTable['policies'][number]): boolean {
   if (!policy.permissive) return false;
-  if (policy.command === 'insert') return policy.checkExpression === null;
+  // wave-2b P3/G3: a WITH CHECK that is unconditional-without-tenant-binding (bare
+  // null-checks, true, auth-presence only) does not stop writes into any tenant.
+  if (policy.command === 'insert')
+    return policy.checkExpression === null || isUnconditionalConjunction(policy.checkExpression);
   if (policy.command !== 'update' && policy.command !== 'all') return false;
-  return (policy.checkExpression ?? policy.usingExpression) === null;
+  const effectiveCheck = policy.checkExpression ?? policy.usingExpression;
+  return effectiveCheck === null || isUnconditionalConjunction(effectiveCheck);
 }
 
 function usesUserEditableMetadata(policy: CatalogTable['policies'][number]): boolean {
@@ -590,6 +603,68 @@ function missingPolicyFindings(table: CatalogTable): Finding[] {
   return findings;
 }
 
+/**
+ * wave-2b P3 rls G1/G2: an unverified boundary is one whose identity source is a plain
+ * app GUC (spoofable via set_config), or one that binds the caller to a column other than
+ * the configured tenant column while never binding that column. Both leave tenant rows
+ * reachable despite looking conditional, so TS-RLS-003 must not stay silent on them.
+ */
+function scanTenantBindings(
+  expression: string,
+  tenantColumn: string,
+): { bindsTenant: boolean; bindsOther: boolean } {
+  const normalized = expression.trim().toLowerCase().replaceAll(/\s+/g, ' ');
+  const terms = splitTopLevel(stripOuterParens(normalized), /\band\b/);
+  let bindsTenant = false;
+  let bindsOther = false;
+  for (const term of terms) {
+    const t = stripOuterParens(term);
+    if (!REQUEST_IDENTITY_PATTERN.test(t)) continue;
+    if (isAuthPresenceCheck(t)) continue;
+    for (const { index } of topLevelOccurrences(t, /=/)) {
+      const left = stripOperandWrappers(t.slice(0, index));
+      const right = stripOperandWrappers(t.slice(index + 1));
+      const leftId = REQUEST_IDENTITY_PATTERN.test(left);
+      const rightId = REQUEST_IDENTITY_PATTERN.test(right);
+      if (leftId === rightId) continue;
+      const column = leftId ? right : left;
+      if (!/^[a-z_][\w$]*(\.[a-z_][\w$]*)*$/.test(column)) continue;
+      const bare = column.split('.').pop()!;
+      if (bare === tenantColumn.toLowerCase()) bindsTenant = true;
+      else bindsOther = true;
+    }
+  }
+  return { bindsTenant, bindsOther };
+}
+
+function hasUnverifiedBoundary(
+  policy: CatalogTable['policies'][number],
+  tenantColumn?: string,
+): boolean {
+  const expressions = [policy.usingExpression, policy.checkExpression].filter(
+    (value): value is string => Boolean(value),
+  );
+  // wave-2d strict-review R1: binding state is PER POLICY, not per expression — a USING
+  // that binds the tenant column plus a CHECK that binds another column is not "wrong
+  // column" (the tenant binding protects reads), and an app GUC next to a real tenant
+  // binding is a feature flag, not the boundary itself.
+  let bindsTenant = false;
+  let bindsOther = false;
+  if (tenantColumn) {
+    for (const expression of expressions) {
+      const scanned = scanTenantBindings(expression, tenantColumn);
+      bindsTenant = bindsTenant || scanned.bindsTenant;
+      bindsOther = bindsOther || scanned.bindsOther;
+    }
+  }
+  if (!bindsTenant) {
+    for (const expression of expressions) {
+      if (GUC_OUTSIDE_REQUEST.test(expression)) return true;
+    }
+  }
+  return bindsOther && !bindsTenant;
+}
+
 function unconditionalPolicyFindings(table: CatalogTable, tenantColumn?: string): Finding[] {
   const findings: Finding[] = [];
   for (const policy of table.policies) {
@@ -597,7 +672,7 @@ function unconditionalPolicyFindings(table: CatalogTable, tenantColumn?: string)
     if (
       !policy.permissive ||
       activePolicyPairs(table, policy).length === 0 ||
-      !hasUnconditionalPolicyBoundary(policy) ||
+      (!hasUnconditionalPolicyBoundary(policy) && !hasUnverifiedBoundary(policy, tenantColumn)) ||
       fullyGuardedByRestrictivePolicies(table, policy, tenantColumn)
     ) {
       continue;
@@ -838,28 +913,34 @@ function securityDefinerSearchPathRule(ctx: StaticRuleContext): Finding[] {
     .filter((fn) => {
       if (
         !ctx.snapshot.schemas.includes(fn.schema) ||
-        fn.isTrigger ||
+        (fn.isTrigger &&
+          !fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role))) ||
         !fn.securityDefiner ||
         !fn.executeRoles.some((role) => ['public', 'anon', 'authenticated'].includes(role))
       )
         return false;
       const setting = fn.proconfig?.find((entry) => /^search_path\s*=/i.test(entry));
       if (!setting) return true;
-      const value = setting
-        .slice(setting.indexOf('=') + 1)
-        .trim()
-        .replaceAll('"', '')
-        .toLowerCase();
-      const schemas = value
+      // wave-2b P3 fn GAP-5: quoted or differently-cased elements denote different
+      // (attacker-creatable) schemas, so elements are compared literally — only an
+      // unquoted lowercase `pg_catalog` (and, pre-GAP-2, never pg_temp) is safe.
+      // wave-2b P3 fn GAP-2: pg_temp left the allowlist entirely; a SECURITY DEFINER
+      // search_path containing pg_temp lets caller-created temp objects shadow
+      // unqualified references inside the definer body.
+      const rawValue = setting.slice(setting.indexOf('=') + 1).trim();
+      const schemas = rawValue
         .split(',')
-        .map((schema) => schema.trim())
+        .map((schema) => {
+          const trimmed = schema.trim();
+          // Quoted elements keep their case verbatim; unquoted elements fold to lowercase
+          // (PG identifier rules), so "pg_catalog" is safe while "Pg_Catalog" is not.
+          return /^"[^"]*"$/.test(trimmed) ? trimmed.slice(1, -1) : trimmed.toLowerCase();
+        })
         .filter(Boolean);
-      return (
+      return !(
         schemas.length > 0 &&
-        !(
-          schemas[0] === 'pg_catalog' &&
-          schemas.every((schema) => ['pg_catalog', 'pg_temp'].includes(schema))
-        )
+        schemas[0] === 'pg_catalog' &&
+        schemas.every((schema) => schema === 'pg_catalog')
       );
     })
     .map((fn) =>
@@ -881,7 +962,7 @@ function securityDefinerSearchPathRule(ctx: StaticRuleContext): Finding[] {
           details: `${fn.schema}.${fn.name}: inspect proconfig`,
         },
         remediation:
-          'Set a safe function search_path such as pg_catalog, pg_temp and schema-qualify application objects.',
+          'Set a safe function search_path of pg_catalog only and schema-qualify application objects; pg_temp in a SECURITY DEFINER path lets caller temp objects shadow references.',
         documentationUrl: `${DOCS_BASE}ts-fn-002`,
       }),
     );
@@ -927,17 +1008,50 @@ function isStoragePolicyUnconditional(policy: CatalogTable['policies'][number]):
   );
 }
 
+/**
+ * wave-2b P3 storage GAP A/B: scoping means a BINDING comparison, not mere identity
+ * presence. `auth.uid() IS NOT NULL`, uncorrelated `EXISTS (... auth.uid())`, and
+ * `storage.foldername(name)[1] = 'public'` (literal) do not bind a row to a caller;
+ * `<column> = <identity>` (either order, non-literal other side) and foldername-vs-
+ * identity/column do.
+ */
+function isStorageIdentityBinding(expression: string): boolean {
+  const normalized = expression.trim().toLowerCase().replaceAll(/\s+/g, ' ');
+  const terms = splitTopLevel(stripOuterParens(normalized), /\band\b/);
+  return terms.some((term) => {
+    const t = stripOuterParens(term);
+    const hasIdentity = REQUEST_IDENTITY_PATTERN.test(t);
+    const hasFolder = /storage\.foldername\s*\(/i.test(t);
+    if (!hasIdentity && !hasFolder) return false;
+    if (isAuthPresenceCheck(t)) return false;
+    for (const { index } of topLevelOccurrences(t, /=/)) {
+      const left = stripOperandWrappers(t.slice(0, index));
+      const right = stripOperandWrappers(t.slice(index + 1));
+      const leftIsFolder = /storage\.foldername\s*\(/i.test(left);
+      const rightIsFolder = /storage\.foldername\s*\(/i.test(right);
+      const leftIsIdentity = REQUEST_IDENTITY_PATTERN.test(left);
+      const rightIsIdentity = REQUEST_IDENTITY_PATTERN.test(right);
+      const idColumn = /^[a-z_][\w$]*(\.[a-z_][\w$]*)*$/;
+      // binding shapes: foldername vs identity, identity vs column reference.
+      // foldername vs literal, identity vs identity (self-comparison, tautological),
+      // and null/bool/literal operands bind nothing.
+      if (leftIsFolder && rightIsIdentity) return true;
+      if (rightIsFolder && leftIsIdentity) return true;
+      if (leftIsIdentity && idColumn.test(right)) return true;
+      if (rightIsIdentity && idColumn.test(left)) return true;
+      continue;
+    }
+    return false;
+  });
+}
+
 function isStoragePolicyScoped(policy: CatalogTable['policies'][number]): boolean {
   const expressions = [policy.usingExpression, policy.checkExpression].filter(
     (value): value is string => Boolean(value),
   );
   if (expressions.length === 0) return false;
-  return (
-    !isStoragePolicyUnconditional(policy) &&
-    expressions.some(
-      (expr) => REQUEST_IDENTITY_PATTERN.test(expr) || /storage\.foldername\s*\(/i.test(expr),
-    )
-  );
+  if (isStoragePolicyUnconditional(policy)) return false;
+  return expressions.some((expr) => isStorageIdentityBinding(expr));
 }
 
 function storagePolicyRule(ctx: StaticRuleContext): Finding[] {
@@ -951,21 +1065,40 @@ function storagePolicyRule(ctx: StaticRuleContext): Finding[] {
       (policy) =>
         effectivePolicyRoles(policy).length > 0 && storagePolicyMatchesBucket(policy, bucket),
     );
-    const scopedRead = associated.some(
-      (policy) =>
-        (policy.command === 'select' || policy.command === 'all') && isStoragePolicyScoped(policy),
-    );
-    const scopedAny = associated.some((policy) => isStoragePolicyScoped(policy));
+    // wave-2b P3 storage GAP D: scoping is computed over PERMISSIVE policies. A
+    // RESTRICTIVE-only table denies by default (safe); a restrictive policy cannot
+    // rescue a permissive-unconditional one from the leak this rule reports.
+    const permissive = associated.filter((policy) => policy.permissive);
+    const denyByDefault = permissive.length === 0 && associated.length > 0;
+    const scopedAny = permissive.some((policy) => isStoragePolicyScoped(policy)) || denyByDefault;
+    const isWriteCommand = (policy: CatalogTable['policies'][number]) =>
+      ['insert', 'update', 'delete', 'all'].includes(policy.command);
     const unconditionalWrite = associated.some(
       (policy) =>
+        policy.permissive && isWriteCommand(policy) && isStoragePolicyUnconditional(policy),
+    );
+    // wave-2b P3 storage GAP C: on a PUBLIC bucket a write policy without an identity
+    // binding (bucket filter plus filler only) lets anyone write; the bucket filter
+    // alone is not a boundary.
+    const unrestrictedPublicWrite = associated.some(
+      (policy) =>
         policy.permissive &&
-        ['insert', 'update', 'delete', 'all'].includes(policy.command) &&
-        isStoragePolicyUnconditional(policy),
+        isWriteCommand(policy) &&
+        !isStorageIdentityBinding(
+          `${policy.usingExpression ?? ''} ${policy.checkExpression ?? ''}`,
+        ),
+    );
+    // wave-2b P3 storage GAP F: a public bucket must not rely on storage.objects RLS
+    // for downloads at all; any SELECT-ish policy on a public bucket is the mismatch
+    // this rule describes, whether scoped, presence-only, or unconditional.
+    const publicRlsSelect = associated.some(
+      (policy) => policy.permissive && (policy.command === 'select' || policy.command === 'all'),
     );
     const unconditionalAny = associated.some(
       (policy) => policy.permissive && isStoragePolicyUnconditional(policy),
     );
-    const publicMismatch = bucket.isPublic && (scopedRead || unconditionalWrite);
+    const publicMismatch =
+      bucket.isPublic && (unconditionalWrite || unrestrictedPublicWrite || publicRlsSelect);
     const privateMismatch = !bucket.isPublic && (unconditionalAny || !scopedAny);
     if (publicMismatch || privateMismatch) {
       findings.push(
@@ -1086,12 +1219,25 @@ function performanceRules(ctx: StaticRuleContext): Finding[] {
       table.policies
         .flatMap((policy) => [policy.usingExpression, policy.checkExpression])
         .filter((value): value is string => Boolean(value))
-        .map(
-          (expression) =>
-            expression.match(
-              /\b([a-z_][\w$]*(?:tenant|org(?:anization)?_id))\s*=\s*(?:\(\s*select\s+)?auth\s*\./i,
-            )?.[1],
-        )
+        .map((expression) => {
+          // Normalize quoted identifiers ("auth"."uid"(), "tenant_id") before matching.
+          const normalized = expression.replace(/"([^"]+)"/g, '$1');
+          // Tenant-column inference: optional schema/table prefix, bare names included
+          // (G1: the old [a-z_][\w$]* prefix made bare tenant_id/org_id unmatchable),
+          // and both operand orders (G2: auth.uid() = col as well as col = auth.uid()).
+          const tenantName = '(?:[a-z_][\\w$]*_)?(?:tenant|org(?:anization)?)(?:_id)?';
+          return (
+            normalized.match(
+              new RegExp(`\\b(${tenantName})\\s*=\\s*(?:\\(\\s*select\\s+)?auth\\s*\\.`, 'i'),
+            )?.[1] ??
+            normalized.match(
+              new RegExp(
+                `(?:\\(\\s*select\\s+)?auth\\s*\\.\\s*uid\\s*\\(\\s*\\)\\)?\\s*=[^=]*?\\b(${tenantName})\\b`,
+                'i',
+              ),
+            )?.[1]
+          );
+        })
         .find(Boolean);
     if (
       inferredTenant &&
@@ -1120,7 +1266,18 @@ function performanceRules(ctx: StaticRuleContext): Finding[] {
   return findings;
 }
 
-function definerViewFinding(view: CatalogView, roles: readonly string[]): Finding {
+/**
+ * wave-2b P3 view G1/G4: one finding per exposed role (actionable remediation), and the
+ * privilege set drives the wording — write-only grants on a definer view execute writes
+ * with owner privileges and bypass base-table RLS just like SELECT does.
+ */
+function definerViewFinding(
+  view: CatalogView,
+  role: string,
+  privileges: readonly string[],
+): Finding {
+  const hasSelect = privileges.includes('select');
+  const grantLabel = privileges.join('/').toUpperCase();
   return finding({
     ruleId: 'TS-VIEW-001',
     title: view.isMaterialized
@@ -1131,23 +1288,54 @@ function definerViewFinding(view: CatalogView, roles: readonly string[]): Findin
     source: 'static',
     schema: view.schema,
     table: view.name,
-    role: roles.join(', '),
-    operation: 'select',
+    role,
+    operation: hasSelect
+      ? 'select'
+      : ((privileges.find((p) => p !== 'select') ?? 'insert') as 'insert' | 'update' | 'delete'),
     expected: view.isMaterialized
       ? 'No Data API SELECT grant on materialized views'
-      : 'security_invoker=true or no Data API SELECT grant',
+      : hasSelect
+        ? 'security_invoker=true or no Data API SELECT grant'
+        : 'No Data API write grants on definer views',
     observed: view.isMaterialized
       ? 'Granted materialized view caches owner-query rows and does not enforce PostgreSQL RLS'
-      : 'Granted view uses its owner privileges and can bypass underlying RLS',
+      : hasSelect
+        ? 'Granted view uses its owner privileges and can bypass underlying RLS'
+        : `Granted view lets ${grantLabel} execute with owner privileges, bypassing base-table RLS`,
     reproduction: {
       command: 'tenantshield scan',
       details: view.isMaterialized
         ? `${view.schema}.${view.name}: inspect materialized view SELECT grants`
-        : `${view.schema}.${view.name}: inspect security_invoker and SELECT grants`,
+        : `${view.schema}.${view.name}: inspect security_invoker and ${grantLabel} grants`,
     },
     remediation: view.isMaterialized
-      ? `REVOKE SELECT ON MATERIALIZED VIEW ${view.schema}.${view.name} FROM anon, authenticated, PUBLIC; or move it to an unexposed schema.`
-      : 'Set security_invoker=true on PostgreSQL 15+ or revoke Data API access and move the view to an unexposed schema.',
+      ? `REVOKE SELECT ON MATERIALIZED VIEW ${view.schema}.${view.name} FROM ${role}, PUBLIC; or move it to an unexposed schema.`
+      : hasSelect
+        ? `Set security_invoker=true on PostgreSQL 15+ or revoke Data API access (${role}) and move the view to an unexposed schema.`
+        : `REVOKE ${grantLabel} ON ${view.isMaterialized ? 'MATERIALIZED VIEW' : 'VIEW'} ${view.schema}.${view.name} FROM ${role}; or move the view to an unexposed schema.`,
+    documentationUrl: `${DOCS_BASE}ts-view-001`,
+  });
+}
+
+/** wave-2b P3 view G3: every public-resource suppression leaves an info trail. */
+function suppressedViewFinding(view: CatalogView, roles: readonly string[]): Finding {
+  return finding({
+    ruleId: 'TS-VIEW-001',
+    title: 'Definer view suppressed by public resource config',
+    severity: 'info',
+    confidence: 'high',
+    source: 'static',
+    schema: view.schema,
+    table: view.name,
+    role: roles.join(', '),
+    expected: 'Suppression by a public:true resource is reviewed, not silent',
+    observed: `Config resource for ${view.schema}.${view.name} declares public: true, suppressing the definer-view finding for roles ${roles.join(', ')}`,
+    reproduction: {
+      command: 'tenantshield scan',
+      details: `${view.schema}.${view.name}: review the public: true resource declaration`,
+    },
+    remediation:
+      'Verify the public: true resource is intentional; a stale or mistyped declaration silently downgrades RLS coverage.',
     documentationUrl: `${DOCS_BASE}ts-view-001`,
   });
 }
@@ -1243,21 +1431,37 @@ function missingWriteCheckRule(ctx: StaticRuleContext): Finding[] {
 function definerViewRule(ctx: StaticRuleContext): Finding[] {
   const findings: Finding[] = [];
   for (const view of ctx.snapshot.views) {
+    if (view.securityInvoker) continue;
+    // wave-2b P3 view G2: exposed schemas plus schemas the catalog flagged as
+    // Data-API-reachable but unscanned (anon/authenticated USAGE); anything else is
+    // captured-but-unreachable and stays silent (unit-tested scoping).
     if (
-      !ctx.snapshot.schemas.includes(view.schema) ||
-      view.securityInvoker ||
-      ctx.resourceFor(view)?.public
+      !ctx.snapshot.schemas.includes(view.schema) &&
+      !(ctx.snapshot.unscannedViewSchemas ?? []).includes(view.schema)
     )
       continue;
-    const roles = view.grants
-      .filter(
-        (grant) =>
-          ['public', 'anon', 'authenticated'].includes(grant.role) &&
-          grant.privileges.includes('select'),
-      )
-      .map((grant) => grant.role)
-      .sort();
-    if (roles.length > 0) findings.push(definerViewFinding(view, roles));
+    // wave-2b P3 view G2: views are scanned regardless of exposedSchemas — a definer view
+    // with Data API grants is reachable wherever those roles hold schema USAGE, and the
+    // catalog now captures it (the old schema filter hid the blind spot entirely).
+    const grantsByRole = new Map<string, Set<string>>();
+    for (const grant of view.grants) {
+      const dataApi = grant.privileges.filter((privilege) =>
+        ['select', 'insert', 'update', 'delete'].includes(privilege),
+      );
+      if (dataApi.length === 0) continue;
+      if (!['public', 'anon', 'authenticated'].includes(grant.role)) continue;
+      const set = grantsByRole.get(grant.role) ?? new Set<string>();
+      dataApi.forEach((privilege) => set.add(privilege));
+      grantsByRole.set(grant.role, set);
+    }
+    if (grantsByRole.size === 0) continue;
+    if (ctx.resourceFor(view)?.public) {
+      findings.push(suppressedViewFinding(view, [...grantsByRole.keys()].sort()));
+      continue;
+    }
+    for (const role of [...grantsByRole.keys()].sort()) {
+      findings.push(definerViewFinding(view, role, [...grantsByRole.get(role)!].sort()));
+    }
   }
   return findings;
 }

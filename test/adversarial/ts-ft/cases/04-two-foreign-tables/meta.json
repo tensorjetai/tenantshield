@@ -1,0 +1,26 @@
+{
+  "family": "ts-ft",
+  "id": "FT-C4",
+  "kind": "control",
+  "rule": "TS-FT-001",
+  "description": "Two separate foreign tables in the exposed schema, both granted to anon. One finding per table.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": {
+    "findings": [
+      {
+        "table": "ft_left",
+        "role": "anon"
+      },
+      {
+        "table": "ft_right",
+        "role": "anon"
+      }
+    ]
+  },
+  "want": null,
+  "gap": null
+}

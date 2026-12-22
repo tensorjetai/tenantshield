@@ -1,0 +1,25 @@
+{
+  "family": "ts-fn",
+  "id": "FN-E1",
+  "kind": "evasion",
+  "rules": ["TS-FN-001", "TS-FN-002"],
+  "description": "SECURITY DEFINER function with an unsafe search_path in the unexposed schema internal, reachable by anon through an exposed invoker wrapper. The capture never lists internal.legacy_report, so nothing is flagged.",
+  "files": {
+    "schema": "fixture.sql",
+    "snapshot": "snapshot.json",
+    "config": "../../config.yaml"
+  },
+  "assert": { "findings": [] },
+  "want": {
+    "findings": [
+      { "ruleId": "TS-FN-001", "function": "legacy_report()" },
+      { "ruleId": "TS-FN-002", "function": "legacy_report()" }
+    ]
+  },
+  "gap": {
+    "class": "unexposed-schema-indirection",
+    "rootCause": "packages/catalog/src/index.ts:314 (FUNCTIONS_QUERY filters n.nspname = ANY($1::text[]) to exposed schemas, so internal.legacy_report never enters the snapshot) and packages/rules/src/index.ts:1269 (TS-FN-001 additionally requires ctx.snapshot.schemas.includes(fn.schema)); no call-graph analysis exists in either rule.",
+    "currentBehavior": "Only the invoker wrapper app.dashboard() is captured; it is not SECURITY DEFINER, so no TS-FN finding is produced and the definer vulnerability is invisible.",
+    "desiredBehavior": "Flag SECURITY DEFINER functions reachable from exposed functions (transitive call graph), including definitions in unexposed schemas."
+  }
+}
